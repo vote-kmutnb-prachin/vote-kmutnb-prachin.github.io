@@ -1,7 +1,7 @@
 // Loads the published data set, validates it, and keeps a last-good copy in localStorage
 // so an outage of the data server never shows a broken page to returning visitors.
 //
-// live   (CONFIG.dataBase set — waraserver behind Cloudflare Tunnel):
+// live   (CONFIG.dataBase set — our data server behind Cloudflare Tunnel):
 //          <dataBase>/live/manifest.json      → { id }   tiny, re-checked every visit
 //          <dataBase>/releases/<id>/<tab>.csv            never changes → cached by Cloudflare + browser
 //        Every tab of one page comes from the same release, so a publish can't mix old and new data.

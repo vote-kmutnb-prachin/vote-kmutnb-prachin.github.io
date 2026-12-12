@@ -1,4 +1,4 @@
-# Data server on waraserver. Cloudflare Tunnel (cloudflared on the host) → http://localhost:8088
+# Data server. Cloudflare Tunnel (cloudflared on the host) → http://localhost:8088
 #   cp .env.example .env   then fill it in (see SETUP.md)
 #   docker compose up -d --build
 #   docker compose exec data node server/receiver.mjs rollback   ← back to the previous publish

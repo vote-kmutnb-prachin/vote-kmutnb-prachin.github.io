@@ -4,10 +4,10 @@
 กกต. แก้ "ไฟล์หลัก" (Google Sheet ส่วนตัว)
    │  เมนู กกต. > เผยแพร่ขึ้นเว็บ   (ส่งเฉพาะคอลัมน์สาธารณะ + รูปจาก Drive, เซ็นด้วยคีย์ลับ)
    ▼
-data.<โดเมน>/api/publish ──▶ เซิร์ฟเวอร์ข้อมูล (waraserver, Docker)
+data.<โดเมน>/api/publish ──▶ เซิร์ฟเวอร์ข้อมูล (เครื่องของเรา, Docker)
                               ตรวจทุกแถว ล้างข้อมูลในรูป → ชุดข้อมูลใหม่ สลับขึ้นทีเดียว
 ผู้ชม ──▶ หน้าเว็บ (GitHub Pages ของ org)
-            └─ดึงข้อมูล + รูป──▶ Cloudflare (เก็บ cache) ──Tunnel──▶ waraserver :8088
+            └─ดึงข้อมูล + รูป──▶ Cloudflare (เก็บ cache) ──Tunnel──▶ เซิร์ฟเวอร์ :8088
 ```
 
 - หน้าเว็บเป็นไฟล์นิ่งบน GitHub Pages ไม่มีข้อมูลจริงใน repo
@@ -30,7 +30,7 @@ data.<โดเมน>/api/publish ──▶ เซิร์ฟเวอร์�
 7. ลบข้อมูลสมมติ แล้วกรอกของจริง (ข้อมูลในเทมเพลตเป็นชื่อสมมติทั้งหมด)
 8. สร้างโฟลเดอร์ Drive สำหรับรูปผู้สมัคร (ไม่ต้องแชร์ให้ใคร) — ID คือส่วนท้ายของลิงก์โฟลเดอร์ `drive.google.com/drive/folders/<ID>`
 
-## ขั้นที่ 2 — เซิร์ฟเวอร์ข้อมูล (ผู้ดูแล, บน waraserver)
+## ขั้นที่ 2 — เซิร์ฟเวอร์ข้อมูล (ผู้ดูแล, บนเครื่องเซิร์ฟเวอร์)
 
 ```bash
 git clone <repo ของ org> so-election && cd so-election/deploy
@@ -57,7 +57,7 @@ docker compose ps             # ต้องขึ้น (healthy)
 
 ต้องมีโดเมนที่ใช้ DNS ของ Cloudflare
 
-**3.1 Tunnel** — Zero Trust > Networks > Tunnels > tunnel ของ waraserver > Public hostname > Add
+**3.1 Tunnel** — Zero Trust > Networks > Tunnels > tunnel ของเครื่องเซิร์ฟเวอร์ > Public hostname > Add
 - Subdomain `data` · Domain `example.com` · Service **HTTP** · URL `localhost:8088`
 - ถ้า cloudflared รันเป็น container (ไม่ใช่บนเครื่องตรง ๆ) ให้รันแบบ `network_mode: host` ไม่อย่างนั้น `localhost` จะไม่ใช่เครื่องนี้
 
