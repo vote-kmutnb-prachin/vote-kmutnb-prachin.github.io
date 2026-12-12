@@ -138,8 +138,11 @@ SETTINGS = [
     ("apply_open", "2026-12-11", "วันเปิดรับสมัคร (ปี ค.ศ. รูปแบบ ปปปป-ดด-วว)"),
     ("apply_close", "", "วันปิดรับสมัคร"),
     ("apply_status", "เปิดรับสมัคร", "ข้อความบนปุ่มมุมขวาบน: เปิดรับสมัคร / ปิดรับสมัครแล้ว / (เว้นว่าง = ซ่อนปุ่ม)"),
-    ("exec_form_url", "", "ลิงก์ฟอร์มสมัครแบบพรรค (https://forms.gle/... หรือ docs.google.com/forms/...)"),
-    ("council_form_url", "", "ลิงก์ฟอร์มสมัครสภานักศึกษา"),
+    # real application forms from กกต. announcement 2/2570 (public QR codes; sign-in with a university account)
+    ("exec_form_url", "https://docs.google.com/forms/d/e/1FAIpQLSde1dxpXXi-lr5TKZUOTDiZMLN8NJWdDUtma4mVqEaXHq3yQQ/viewform",
+     "ลิงก์ฟอร์มสมัครแบบพรรค (https://forms.gle/... หรือ docs.google.com/forms/...)"),
+    ("council_form_url", "https://docs.google.com/forms/d/e/1FAIpQLSe3izp95nZ5yVnJXCki5-4myMk0B0Zrm_I36esKNXuamAvI0Q/viewform",
+     "ลิงก์ฟอร์มสมัครสภานักศึกษา"),
     ("verify_place", "กลุ่มงานกิจการนักศึกษา ชั้น 1 อาคารบริหาร", "ที่ยืนยันตัวตนผู้สมัคร"),
     ("verify_time", "16:00–20:00 น.", "เวลายืนยันตัวตน"),
     ("verify_note", "ภายใน 5 วันทำการหลังสมัคร", "หมายเหตุการยืนยันตัวตน"),
