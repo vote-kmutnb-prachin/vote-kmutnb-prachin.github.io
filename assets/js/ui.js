@@ -1,7 +1,7 @@
 // Shared UI: a tiny DOM builder (text only — never innerHTML), page shell, stepped shapes,
 // avatars, member popup, motion. All sheet values reach the DOM through textContent.
 import { STROKE, BRAND, BRAND_COLOR, BRAND_STEPS } from "./icons.js";
-import { loadData } from "./data.js";
+import { loadData, photoURL } from "./data.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 export const MAIN = "#ae1212";
@@ -131,7 +131,7 @@ export function avatar(person, color = MAIN, cls = "size-16", folder = "candidat
   const fallback = () => wrap.replaceChildren(h("span", { class: "font-head text-[42cqw] font-semibold leading-none", "aria-hidden": "true",
     text: initial(person.name) }));
   if (person.photo_file) {
-    const img = h("img", { src: `assets/img/${folder}/${person.photo_file}`, alt: "", loading: "lazy", decoding: "async",
+    const img = h("img", { src: photoURL(person.photo_file), alt: "", loading: "lazy", decoding: "async",
       class: "size-full object-cover grayscale" });
     img.addEventListener("error", fallback, { once: true });
     wrap.append(img);
@@ -366,7 +366,8 @@ function reveal(root) {
 export async function boot({ tabs, active }, render) {
   const track = getTrack();
   const app = document.getElementById("app");
-  const main = h("main", { class: "mx-auto max-w-[1240px] px-5 pt-8 md:px-8 md:pt-10", id: "main" }, skeleton());
+  app.className = "flex min-h-dvh flex-col"; // footer stays at the bottom on short pages
+  const main = h("main", { class: "mx-auto w-full max-w-[1240px] flex-1 px-5 pt-8 md:px-8 md:pt-10", id: "main" }, skeleton());
   app.replaceChildren(header({}, active, track), main, footer());
   try {
     const data = await loadData(tabs);
@@ -376,7 +377,7 @@ export async function boot({ tabs, active }, render) {
       h("p", { class: "mx-auto flex max-w-[1240px] items-center gap-2 px-5 py-2.5 text-sm md:px-8" }, icon("alert", "size-4 shrink-0 text-[#ffa14a]"), data.settings.notice)));
     if (data.stale) top.push(h("div", { class: "bg-[#fff4e5] text-[#7a4b00]", role: "status" },
       h("p", { class: "mx-auto max-w-[1240px] px-5 py-2 text-sm md:px-8", text: "กำลังแสดงข้อมูลชุดล่าสุดที่โหลดได้ ข้อมูลอาจยังไม่อัปเดต" })));
-    const content = h("main", { class: "mx-auto max-w-[1240px] px-5 pt-8 md:px-8 md:pt-10", id: "main" });
+    const content = h("main", { class: "mx-auto w-full max-w-[1240px] flex-1 px-5 pt-8 md:px-8 md:pt-10", id: "main" });
     render(data, content, track);
     app.replaceChildren(...top, header(data.settings, active, track), content, footer());
     reveal(content);

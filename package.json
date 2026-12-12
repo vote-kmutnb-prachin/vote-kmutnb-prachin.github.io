@@ -1,6 +1,7 @@
 {
   "name": "so-election-web",
   "private": true,
+  "type": "module",
   "version": "0.1.0",
   "description": "เว็บเลือกตั้ง SO มจพ. วิทยาเขตปราจีนบุรี — static HTML + Tailwind, data from a published Google Sheet",
   "scripts": {
@@ -9,7 +10,7 @@
     "watch:css": "tailwindcss -i src/input.css -o assets/css/site.css --watch",
     "template": "python tools/make_template.py",
     "build": "npm run fonts && npm run build:css",
-    "test": "node --test tests/schema.test.mjs"
+    "test": "node --test tests/schema.test.mjs tests/receiver.test.mjs"
   },
   "devDependencies": {
     "@fontsource/ibm-plex-sans-thai": "5.3.1",

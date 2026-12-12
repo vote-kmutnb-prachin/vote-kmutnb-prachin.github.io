@@ -6,22 +6,22 @@ import { SCHEMA_VERSION, settingsMap, validateTab } from "./schema.js";
 
 const MAX_BYTES = 1_000_000;
 const TIMEOUT_MS = 10_000;
-// sample mode only. Default = nothing announced yet (safe to put online before the sheet is linked).
+// sample mode only. Default = nothing announced yet (safe to put online before the server has data).
 // ?sample=demo → made-up 3 parties · ?sample=many → made-up 7 parties
 // The demo sets exist only on a dev machine; online the switch is ignored (and the files aren't deployed).
 const LOCAL = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
-const SAMPLE = CONFIG.mode === "sheet" ? ""
+const SAMPLE = CONFIG.mode === "live" ? ""
   : (LOCAL && { demo: "sample-demo", many: "sample-many" }[new URLSearchParams(location.search).get("sample")]) || "sample";
 const KEY = (tab) => `so-election:v${SCHEMA_VERSION}:${CONFIG.mode}${SAMPLE ? `:${SAMPLE}` : ""}:${tab}`;
 
+// Same origin only: live data is what the sheet's publish button sent to this server.
 function sourceURL(tab) {
-  if (CONFIG.mode !== "sheet") return new URL(`data/${SAMPLE}/${tab}.csv`, document.baseURI).href;
-  const id = CONFIG.publishId;
-  const gid = CONFIG.gids[tab];
-  if (!/^2PACX-[A-Za-z0-9_-]{20,}$/.test(id) || !/^\d{1,12}$/.test(String(gid))) {
-    throw new Error(`ยังไม่ได้ตั้งค่า publishId / gid ของแท็บ ${tab} ใน assets/js/config.js`);
-  }
-  return `https://docs.google.com/spreadsheets/d/e/${id}/pub?gid=${gid}&single=true&output=csv`;
+  return new URL(`data/${SAMPLE || "live"}/${tab}.csv`, document.baseURI).href;
+}
+
+// Photos: published ones are content-addressed on the server; sample photos live in the repo.
+export function photoURL(file) {
+  return CONFIG.mode === "live" ? `data/photos/${file}` : `assets/img/candidates/${file}`;
 }
 
 async function fetchTab(tab) {
@@ -34,7 +34,7 @@ async function fetchTab(tab) {
     if (!res.ok) throw new Error(`โหลดแท็บ ${tab} ไม่ได้ (HTTP ${res.status})`);
     const text = await res.text();
     if (text.length > MAX_BYTES) throw new Error(`แท็บ ${tab} ใหญ่เกินไป`);
-    if (/^\s*</.test(text)) throw new Error(`แท็บ ${tab} ไม่ใช่ CSV — ตรวจว่าเผยแพร่เป็น CSV แล้ว`);
+    if (/^\s*</.test(text)) throw new Error(`แท็บ ${tab} ไม่ใช่ CSV — ตรวจการตั้งค่าเซิร์ฟเวอร์`);
     const { rows, problems } = validateTab(tab, parseCSV(text));
     if (problems.length) console.warn("[ข้อมูล]", ...problems);
     return rows;
