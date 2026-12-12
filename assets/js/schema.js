@@ -60,7 +60,7 @@ export const SETTING_LINKS = {
 export function cleanText(v) {
   // drop control chars (keeps Thai, emoji, newlines→space), trim, cap length
   return String(v ?? "")
-    .replace(/[\u0000-\u0008\u000B-\u001F\u007F‪-‮⁦-⁩]/g, "")
+    .replace(/[\u0000-\u0008\u000B-\u001F\u007F\u202A-\u202E\u2066-\u2069]/g, "")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, MAX_TEXT);
