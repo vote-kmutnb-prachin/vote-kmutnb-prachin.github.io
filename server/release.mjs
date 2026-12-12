@@ -88,7 +88,7 @@ export async function prepareRelease(payload) {
       const name = row[col];
       if (!name || cleaned.has(name)) continue;
       const b64 = sent[name];
-      if (typeof b64 !== "string") { problems.push(`${tab}: ไม่พบรูป ${name} ในโฟลเดอร์ Drive`); continue; }
+      if (typeof b64 !== "string") { problems.push(`${tab}: ไม่ได้ส่งรูป ${name} มาด้วย`); continue; }
       try {
         const { bytes, ext } = cleanPhoto(Buffer.from(b64, "base64"));
         const hash = hex(await crypto.subtle.digest("SHA-256", bytes)).slice(0, 20);
