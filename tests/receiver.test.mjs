@@ -89,6 +89,13 @@ test("png text and webp exif are stripped", () => {
   assert.equal(w.bytes.readUInt32LE(4), w.bytes.length - 8);
 });
 
+test("a relative data folder still links live to the right release", async () => {
+  const rel = path.relative(process.cwd(), fs.mkdtempSync(path.join(os.tmpdir(), "so-rel-")));
+  await ensureInitial(rel, new URL("data/sample", root).pathname.replace(/^\/(\w:)/, "$1"));
+  assert.equal(parseCSV(fs.readFileSync(path.join(rel, "live", "settings.csv"), "utf8"))[0][0], "key");
+  fs.rmSync(rel, { recursive: true, force: true });
+});
+
 test("rollback returns to the previous release", async () => {
   await rollback(dir);
   assert.equal(parseCSV(live("parties.csv")).length, 1); // back to the empty state

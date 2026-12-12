@@ -143,7 +143,7 @@ async function switchLive(dataDir, id) {
   const target = path.join("releases", id);
   if (process.platform === "win32") { // dev only: junctions need an absolute target and can't be renamed over
     await fs.rm(live, { force: true, recursive: false }).catch(() => {});
-    await fs.symlink(path.join(dataDir, target), live, "junction");
+    await fs.symlink(path.resolve(dataDir, target), live, "junction");
     return;
   }
   const tmp = `${live}.tmp-${crypto.randomBytes(4).toString("hex")}`;
