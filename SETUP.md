@@ -1,20 +1,21 @@
-# คู่มือตั้งค่า เว็บเลือกตั้ง SO (สำหรับ กกต. และผู้ดูแลเว็บ)
+# คู่มือตั้งค่า เว็บเลือกตั้งนักศึกษา (สำหรับ กกต. และผู้ดูแลเว็บ)
 
 ```
 กกต. แก้ "ไฟล์หลัก" (Google Sheet ส่วนตัว)
    │  เมนู กกต. > เผยแพร่ขึ้นเว็บ   (ส่งเฉพาะคอลัมน์สาธารณะ + รูปจาก Drive, เซ็นด้วยคีย์ลับ)
    ▼
-data.<โดเมน>/api/publish ──▶ เซิร์ฟเวอร์ข้อมูล (เครื่องของเรา, Docker)
-                              ตรวจทุกแถว ล้างข้อมูลในรูป → ชุดข้อมูลใหม่ สลับขึ้นทีเดียว
-ผู้ชม ──▶ หน้าเว็บ (GitHub Pages ของ org)
-            └─ดึงข้อมูล + รูป──▶ Cloudflare (เก็บ cache) ──Tunnel──▶ เซิร์ฟเวอร์ :8088
+Supabase Edge Function "data"  ── ตรวจลายเซ็น ตรวจทุกแถว ล้างข้อมูลในรูป → ชุดข้อมูลใหม่ สลับขึ้นทีเดียว
+   ├─ bucket data   (ส่วนตัว)   ข้อมูลตาราง → ส่งให้เฉพาะหน้าเว็บของเรา (เช็ก Origin)
+   └─ bucket photos (สาธารณะ)  รูปผู้สมัคร ชื่อไฟล์เป็น hash
+ผู้ชม ──▶ หน้าเว็บ (GitHub Pages ของ org) ──ดึงข้อมูล──▶ function · ──โหลดรูป──▶ bucket photos
 ```
 
 - หน้าเว็บเป็นไฟล์นิ่งบน GitHub Pages ไม่มีข้อมูลจริงใน repo
-- ข้อมูลอยู่บนเซิร์ฟเวอร์ของเรา อ่านได้เฉพาะจากหน้าเว็บของเรา (เช็ก Origin ทั้งที่เซิร์ฟเวอร์และที่ Cloudflare)
+- ข้อมูลอยู่บน Supabase (แผนฟรี เซิร์ฟเวอร์สิงคโปร์) ไม่ต้องมีเครื่องของเราเปิดทิ้งไว้ ไม่ต้องมีโดเมน
 - แก้ข้อมูลได้ทางเดียว: ปุ่มในชีทที่มีคีย์ลับ
+- เบราว์เซอร์เก็บรูปและข้อมูลไว้ในเครื่อง คนที่เคยเข้าแล้วไม่โหลดซ้ำ จนกว่า กกต. จะเผยแพร่ชุดใหม่
 
-ตัวอย่างในคู่มือนี้ใช้ `so.example.com` = ที่อยู่หน้าเว็บ และ `data.example.com` = เซิร์ฟเวอร์ข้อมูล แทนด้วยของจริง
+ตัวอย่างในคู่มือนี้ใช้ `xxxx` = รหัสโปรเจกต์ Supabase (ส่วนหน้าของ `https://xxxx.supabase.co`) แทนด้วยของจริง
 
 ---
 
@@ -30,60 +31,43 @@ data.<โดเมน>/api/publish ──▶ เซิร์ฟเวอร์�
 7. ลบข้อมูลสมมติ แล้วกรอกของจริง (ข้อมูลในเทมเพลตเป็นชื่อสมมติทั้งหมด)
 8. สร้างโฟลเดอร์ Drive สำหรับรูปผู้สมัคร (ไม่ต้องแชร์ให้ใคร) — ID คือส่วนท้ายของลิงก์โฟลเดอร์ `drive.google.com/drive/folders/<ID>`
 
-## ขั้นที่ 2 — เซิร์ฟเวอร์ข้อมูล (ผู้ดูแล, บนเครื่องเซิร์ฟเวอร์)
+## ขั้นที่ 2 — Supabase (ผู้ดูแล, ทำครั้งเดียว)
 
-```bash
-git clone <repo ของ org> so-election && cd so-election/deploy
-cp .env.example .env && chmod 600 .env
-openssl rand -hex 32          # คัดลอกค่านี้ไปใส่ PUBLISH_SECRET ใน .env (และใส่ในชีท ขั้นที่ 4)
-nano .env                     # ALLOWED_ORIGIN=https://so.example.com  ← ที่อยู่หน้าเว็บ ตรงตามแถบที่อยู่ ไม่มี / ท้าย
-docker compose up -d --build
-docker compose ps             # ต้องขึ้น (healthy)
+**2.1 สร้างโปรเจกต์** — [supabase.com](https://supabase.com) → Sign in (ใช้บัญชี GitHub ได้) → **New project**
+- Name: `vote-kmutnb-prachin` · Region: **Southeast Asia (Singapore)** · Plan: **Free**
+- Database password: กด Generate แล้วเก็บไว้ในที่ปลอดภัย (ระบบนี้ไม่ได้ใช้ฐานข้อมูล แต่ Supabase บังคับให้ตั้ง)
+- ไม่ต้องผูกบัตร
+
+**2.2 ที่เก็บไฟล์** — Storage → **New bucket** สองอัน
+
+| ชื่อ | Public bucket | ตั้งเพิ่ม |
+|---|---|---|
+| `data` | **ปิด** | — |
+| `photos` | **เปิด** | Restrict file upload size: `3 MB` · Allowed MIME types: `image/jpeg, image/png, image/webp` |
+
+**2.3 คีย์ลับสำหรับปุ่มเผยแพร่** — สร้างบนเครื่องตัวเอง ใน PowerShell (คัดลอกลงคลิปบอร์ดเลย ไม่แสดงบนจอ):
+
+```powershell
+$b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); ($b | ForEach-Object { $_.ToString("x2") }) -join "" | Set-Clipboard
 ```
 
-- พอร์ต 8088 เปิดเฉพาะในเครื่อง (`127.0.0.1`) — ทางเข้าจากข้างนอกมีทางเดียวคือ Tunnel
-- ข้อมูลอยู่ใน Docker volume `so-election_so-data` (รื้อ/สร้าง container ใหม่ ข้อมูลไม่หาย)
-- ครั้งแรกยังไม่มีข้อมูล เว็บจะขึ้นหน้า "ยังไม่ประกาศรายชื่อ" เอง
-- ทดสอบในเครื่อง:
-  ```bash
-  curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8088/live/manifest.json        # 403 (ไม่ได้มาจากหน้าเว็บ)
-  curl -s -H "Origin: https://so.example.com" http://127.0.0.1:8088/live/manifest.json     # {"id":"..."}
-  ```
-- อัปเดตโค้ด: `git pull && docker compose up -d --build`
-- ย้อนข้อมูลกลับชุดก่อนหน้า (เก็บไว้ 20 ชุด): `docker compose exec data node server/receiver.mjs rollback`
-- ดู log: `docker compose logs --tail 50`
+**2.4 ค่าของ function** — Edge Functions → **Secrets** → Add new secret
 
-## ขั้นที่ 3 — Cloudflare (ผู้ดูแล)
+| Name | Value |
+|---|---|
+| `PUBLISH_SECRET` | วางคีย์จากข้อ 2.3 |
+| `ALLOWED_ORIGIN` | `https://vote-kmutnb-prachin.github.io` (ที่อยู่หน้าเว็บ ตรงตามแถบที่อยู่ ไม่มี `/` ท้าย) |
 
-ต้องมีโดเมนที่ใช้ DNS ของ Cloudflare
+**2.5 ให้ GitHub ส่งโค้ด function ขึ้น Supabase เอง**
+1. Supabase → รูปโปรไฟล์ → **Account preferences → Access Tokens** → Generate new token ชื่อ `github-deploy` → คัดลอก
+2. GitHub repo → Settings → Secrets and variables → Actions
+   - แท็บ **Secrets** → New repository secret: `SUPABASE_ACCESS_TOKEN` = token ข้อ 1
+   - แท็บ **Variables** → New repository variable: `SUPABASE_PROJECT_REF` = `xxxx` (Supabase → Project Settings → General → Project ID)
+3. แท็บ **Actions** → **Deploy data function (Supabase)** → **Run workflow** → ต้องขึ้นเครื่องหมายถูกสีเขียว
+   (ต่อไปทุกครั้งที่โค้ดใน `server/` เปลี่ยนแล้ว push เข้า `main` ระบบจะเทสต์แล้วส่งขึ้นให้เอง)
+4. ทดสอบ: เปิด `https://xxxx.supabase.co/functions/v1/data/live/manifest.json` ในเบราว์เซอร์ตรง ๆ → ต้องขึ้น `forbidden` (ถูกต้อง: อ่านได้เฉพาะจากหน้าเว็บ)
 
-**3.1 Tunnel** — Zero Trust > Networks > Tunnels > tunnel ของเครื่องเซิร์ฟเวอร์ > Public hostname > Add
-- Subdomain `data` · Domain `example.com` · Service **HTTP** · URL `localhost:8088`
-- ถ้า cloudflared รันเป็น container (ไม่ใช่บนเครื่องตรง ๆ) ให้รันแบบ `network_mode: host` ไม่อย่างนั้น `localhost` จะไม่ใช่เครื่องนี้
-
-**3.2 กฎ WAF: อ่านได้เฉพาะหน้าเว็บเรา** — โดเมน > Security > WAF > Custom rules > Create rule
-
-- Rule name: `SO data: only our website`
-- Edit expression แล้ววาง:
-  ```
-  (http.host eq "data.example.com" and http.request.uri.path ne "/api/publish" and not any(http.request.headers["origin"][*] eq "https://so.example.com"))
-  ```
-- Action: **Block** → Deploy
-
-ทำไมต้องมี: Cloudflare ส่งไฟล์ที่ cache ไว้ให้ผู้ชมเองโดยไม่ถามเซิร์ฟเวอร์ กฎนี้ทำให้ไฟล์ใน cache ยังต้องผ่านเงื่อนไขเดียวกับที่เซิร์ฟเวอร์เช็ก (ถ้าเปลี่ยนที่อยู่หน้าเว็บ ต้องแก้ทั้งกฎนี้และ `ALLOWED_ORIGIN`)
-
-**3.3 จำกัดความถี่ปุ่มเผยแพร่** — Security > WAF > Rate limiting rules > Create rule
-- เงื่อนไข: `http.host eq "data.example.com" and http.request.uri.path eq "/api/publish"`
-- 5 requests / 10 seconds ต่อ IP → Block 10 seconds
-- **ไม่ต้อง** จำกัดฝั่งอ่าน: นักศึกษาในมหาวิทยาลัยใช้ IP ออกเน็ตร่วมกัน จำกัดต่อ IP จะบล็อกคนจริง (Cloudflare กัน DDoS ให้อยู่แล้ว และไฟล์ส่วนใหญ่มาจาก cache)
-
-**3.4 อื่น ๆ**
-- SSL/TLS > Edge Certificates: เปิด **Always Use HTTPS**, Minimum TLS **1.2**
-- Cache: ไม่ต้องตั้งอะไร — `.csv` `.jpg` `.png` `.webp` ถูก cache เองตาม header `immutable` ที่เซิร์ฟเวอร์ส่ง ส่วน `manifest.json` ไม่ถูก cache (สดเสมอ) **อย่าสร้างกฎ Cache Everything ให้ `/live/`**
-- อย่าเปิด **Under Attack Mode** กับโดเมนนี้ (มันให้เบราว์เซอร์ทำ challenge ซึ่ง `fetch()` ทำไม่ได้ เว็บจะโหลดข้อมูลไม่ขึ้น)
-- ทดสอบจากข้างนอก: เปิด `https://data.example.com/live/manifest.json` ตรง ๆ ในเบราว์เซอร์ → ต้องถูกบล็อก
-
-## ขั้นที่ 4 — ปุ่มเผยแพร่ในชีท (ผู้ดูแล)
+## ขั้นที่ 3 — ปุ่มเผยแพร่ในชีท (ผู้ดูแล)
 
 1. ในไฟล์หลัก: **ส่วนขยาย > Apps Script**
 2. วางเนื้อหา `apps-script/Code.gs` แทนโค้ดเดิม
@@ -92,25 +76,26 @@ docker compose ps             # ต้องขึ้น (healthy)
 
    | คุณสมบัติ | ค่า |
    |---|---|
-   | `PUBLISH_URL` | `https://data.example.com/api/publish` |
-   | `PUBLISH_SECRET` | ค่าเดียวกับ `.env` บนเซิร์ฟเวอร์ |
+   | `PUBLISH_URL` | `https://xxxx.supabase.co/functions/v1/data/api/publish` |
+   | `PUBLISH_SECRET` | คีย์เดียวกับข้อ 2.4 |
    | `PHOTO_FOLDER_ID` | ID โฟลเดอร์รูปจากขั้นที่ 1 |
 
 5. บันทึก แล้วรีเฟรชชีท → เมนู **กกต. > ตรวจการตั้งค่า** → อนุญาตสิทธิ์ (ครั้งแรกครั้งเดียว) → ต้องขึ้น ✓ ทุกข้อ
-6. คีย์ลับอยู่แค่ 2 ที่: คุณสมบัติของสคริปต์ และ `.env` บนเซิร์ฟเวอร์ — ห้ามพิมพ์ลงในชีท แชท หรือ commit
-   ถ้าคิดว่าหลุด: สร้างใหม่ด้วย `openssl rand -hex 32` แก้ทั้งสองที่ แล้ว `docker compose up -d`
+6. กด **กกต. > เผยแพร่ขึ้นเว็บ** หนึ่งครั้ง (ต้องมีข้อมูลชุดแรกก่อนเปลี่ยนหน้าเว็บไปใช้ Supabase ในขั้นที่ 4)
+7. คีย์ลับอยู่แค่ 2 ที่: คุณสมบัติของสคริปต์ และ Secrets ใน Supabase — ห้ามพิมพ์ลงในชีท แชท หรือ commit
+   ถ้าคิดว่าหลุด: สร้างใหม่ตามข้อ 2.3 แล้วแก้ทั้งสองที่
 
-## ขั้นที่ 5 — หน้าเว็บบน GitHub Pages (org)
+## ขั้นที่ 4 — หน้าเว็บบน GitHub Pages (org)
 
-1. push repo ขึ้น org (repo สาธารณะได้ — มีแค่โค้ดและข้อมูลสมมติ ไม่มีคีย์)
-2. Settings > Secrets and variables > Actions > **Variables** > New variable
-   `DATA_BASE` = `https://data.example.com` (ถ้าเซิร์ฟเวอร์ยังไม่พร้อม ใส่ `sample` ก่อน เว็บจะขึ้น "ยังไม่ประกาศรายชื่อ")
-3. Settings > Pages > Source: **GitHub Actions** → push เข้า `main` แล้วดูที่แท็บ Actions
-   - workflow รันเทสต์ → build → คัดเฉพาะไฟล์หน้าเว็บ → ใส่ที่อยู่เซิร์ฟเวอร์ลง `config.js` และ CSP ของทุกหน้า
+1. Settings > Pages > Source: **GitHub Actions**
+2. Settings > Secrets and variables > Actions > **Variables** → `DATA_BASE` = `https://xxxx.supabase.co/functions/v1/data`
+   (ระหว่างที่ Supabase ยังไม่พร้อม ใส่ `sample` — เว็บจะขึ้น "ยังไม่ประกาศรายชื่อ")
+3. Actions → **Deploy to GitHub Pages** → Run workflow
+   - workflow รันเทสต์ → build → คัดเฉพาะไฟล์หน้าเว็บ → ใส่ที่อยู่ข้อมูลและที่อยู่รูป (`…/storage/v1/object/public/photos`) ลง `config.js` และ CSP ของทุกหน้า
    - ถ้าเทสต์ไม่ผ่าน หรือ `DATA_BASE` ผิดรูปแบบ เว็บจะไม่ถูกอัปเดต (เว็บเดิมยังอยู่)
-4. ติ๊ก **Enforce HTTPS** · ถ้าใช้โดเมนตัวเอง ใส่ใน Custom domain
-5. `ALLOWED_ORIGIN` บนเซิร์ฟเวอร์ = ที่อยู่หน้าเว็บแบบไม่มี path เช่น `https://<org>.github.io` หรือ `https://so.example.com`
-   (ถ้าตั้ง Custom domain ภายหลัง GitHub จะพาไปโดเมนใหม่ → แก้ `ALLOWED_ORIGIN` และกฎ WAF ให้เป็นโดเมนใหม่)
+4. ติ๊ก **Enforce HTTPS** · ถ้าภายหลังตั้ง Custom domain ต้องแก้ `ALLOWED_ORIGIN` ใน Supabase ให้เป็นโดเมนใหม่ด้วย
+5. workflow **Keep the data server awake** จะเรียก Supabase วันละครั้งเอง (แผนฟรีพักโปรเจกต์ที่ไม่มีคนใช้ 7 วัน)
+   GitHub ปิด workflow ตั้งเวลาเองถ้า repo ไม่มี commit 60 วัน → ถ้าเห็นว่าปิด ให้เปิดใหม่ในแท็บ Actions
 
 ---
 
@@ -119,6 +104,7 @@ docker compose ps             # ต้องขึ้น (healthy)
 - แก้ข้อมูลในไฟล์หลัก แล้วกด **กกต. > เผยแพร่ขึ้นเว็บ**
   - ผ่าน: ขึ้นสรุปจำนวนพรรค/ผู้สมัคร/รูป + รหัสชุดข้อมูล → คนที่เปิดเว็บใหม่เห็นทันที คนที่เปิดค้างไว้เห็นภายใน ~20 วินาทีเมื่อเปลี่ยนหน้า
   - ไม่ผ่าน: ขึ้นรายการแถวที่ผิด **เว็บยังเป็นข้อมูลชุดเดิมทั้งหมด** จนกว่าจะแก้ครบแล้วกดใหม่
+  - เผยแพร่ผิด: แก้ในชีทแล้วกดใหม่ (ระบบเก็บ 20 ชุดล่าสุดไว้ใน Storage > `data` > `releases`)
 - เพิ่ม/ลบแถวได้ แต่ **ห้ามเว้นแถวว่างคั่น** ห้ามรวมเซลล์ ห้ามแก้แถวหัวตาราง
 - พรรคไหนไม่มีช่องทางไหน **ไม่ต้องใส่แถวนั้น** เว็บจะซ่อนเอง
 - ซ่อนพรรคชั่วคราว: แท็บ `parties` คอลัมน์ `visible` = `ซ่อน`
@@ -134,8 +120,18 @@ docker compose ps             # ต้องขึ้น (healthy)
 ### รูปผู้สมัคร
 
 1. อัปโหลดรูปลงโฟลเดอร์รูป (ขั้นที่ 1 ข้อ 8) ตั้งชื่อด้วย a-z 0-9 และ `-` เช่น `p1-01.jpg` (พรรค 1 คนที่ 1), `c-07.jpg` (สภา เบอร์ 7)
-2. พิมพ์ชื่อไฟล์เดียวกันในช่อง `photo_file` แล้วกดเผยแพร่ — ระบบย่อรูปเหลือ 800 px และลบข้อมูลแฝงในรูป (ตำแหน่ง GPS, รุ่นกล้อง) ก่อนขึ้นเว็บ
+2. พิมพ์ชื่อไฟล์เดียวกันในช่อง `photo_file` แล้วกดเผยแพร่ — ระบบย่อรูปเหลือ 400 px และลบข้อมูลแฝงในรูป (ตำแหน่ง GPS, รุ่นกล้อง) ก่อนขึ้นเว็บ
 3. ช่อง `photo_file` ว่าง = เว็บแสดงตัวอักษรแรกของชื่อแทน · มีชื่อแต่หาไฟล์ในโฟลเดอร์ไม่เจอ = เผยแพร่ไม่ผ่าน (บอกชื่อไฟล์ที่หาไม่เจอ)
+
+### โควตาแผนฟรีของ Supabase (ดูได้ที่ Supabase → Usage)
+
+| โควตา/เดือน | ใช้กับ | ประมาณการ |
+|---|---|---|
+| Egress 5 GB | ทุกไบต์ที่ส่งให้ผู้ชม (รูปเป็นส่วนใหญ่) | คนเข้าครั้งแรกราว 1 MB (รูป 400 px โหลดเฉพาะที่เลื่อนมาเห็น) · คนเดิมแทบไม่ใช้ |
+| Edge Function 500,000 ครั้ง | ทุกครั้งที่เปิดหน้า (ถามรหัสชุดล่าสุด) + โหลดตารางครั้งแรก | ราว 30 ครั้งต่อคนต่อเดือน |
+| Storage 1 GB | ไฟล์ทั้งหมด | ไม่ถึง 50 MB |
+
+ถ้า Egress ใกล้เต็ม: ลด `PHOTO_SIZE` ใน Apps Script แล้วเผยแพร่ใหม่ หรืออัปเกรดเป็นแผนเสียเงินชั่วคราว
 
 ---
 
@@ -143,19 +139,19 @@ docker compose ps             # ต้องขึ้น (healthy)
 
 | ความเสี่ยง | สิ่งที่ทำ |
 |---|---|
-| คนอื่นแก้ข้อมูลบนเว็บ (API2 Broken Authentication) | เผยแพร่ได้เฉพาะคำขอที่เซ็น HMAC-SHA256 ด้วยคีย์ลับ ≥ 32 ตัว, เวลาต้องไม่ห่างเกิน 5 นาที, ส่งซ้ำไม่ได้, เดาผิด 10 ครั้ง/IP → พัก 10 นาที, Cloudflare จำกัดความถี่อีกชั้น |
-| เว็บอื่นดึงข้อมูล/รูปไปใช้ (CORS misconfiguration) | อนุญาต Origin เดียวแบบตรงตัว — ไม่ใช้ `*`, ไม่สะท้อน Origin ที่ส่งมา, ไม่รับ `null`, ไม่เปิด credentials · ไม่มี Origin = 403 (เปิดลิงก์ตรง ๆ / hotlink ไม่ได้) · กฎเดียวกันที่ Cloudflare WAF |
-| เดาไฟล์บนเซิร์ฟเวอร์ (path traversal, API9) | มีแค่ 3 รูปแบบ path ที่ตรงตัว ไม่ถอดรหัส URL ไม่รับ query ไม่มีหน้ารายการไฟล์ อย่างอื่น 404 |
-| ข้อมูลส่วนตัวหลุด (API3) | ชีทส่งเฉพาะคอลัมน์สาธารณะ เซิร์ฟเวอร์เขียน CSV ใหม่เฉพาะคอลัมน์ใน schema · ลบ EXIF/GPS ในรูป · ชื่อรูปเป็น hash |
-| ข้อมูลผิดรูปแบบขึ้นเว็บ | ตรวจทุกแถวด้วยกฎเดียวกับหน้าเว็บ ผิดแถวเดียวไม่รับทั้งชุด · สลับชุดข้อมูลแบบ atomic ย้อนกลับได้ 20 ชุด |
-| ยิงจนเซิร์ฟเวอร์ล่ม (API4) | ไฟล์ข้อมูล/รูป cache ที่ Cloudflare (immutable) · ขนาด body ≤ 30 MB · timeout คำขอช้า · container จำกัด RAM 384 MB, 64 process, 1.5 CPU |
-| เซิร์ฟเวอร์ถูกเจาะแล้วลามถึงเครื่อง (API8) | Docker: ผู้ใช้ไม่ใช่ root, ไฟล์ระบบอ่านอย่างเดียว, ตัด capability ทั้งหมด, no-new-privileges, พอร์ตเปิดแค่ 127.0.0.1, ไม่มี npm dependency |
-| Header ความปลอดภัย | `nosniff`, CSP `default-src 'none'`, `X-Frame-Options: DENY`, CORP `same-origin`, `Referrer-Policy: no-referrer`, HSTS, ไม่มี header บอกชนิดเซิร์ฟเวอร์ |
-| มีคนใส่สคริปต์ในชีท (XSS) | หน้าเว็บแสดงทุกช่องแบบข้อความล้วน (`textContent`) + CSP ของหน้าเว็บอนุญาตแค่เว็บตัวเองและเซิร์ฟเวอร์ข้อมูล |
+| คนอื่นแก้ข้อมูลบนเว็บ (API2 Broken Authentication) | เผยแพร่ได้เฉพาะคำขอที่เซ็น HMAC-SHA256 ด้วยคีย์ลับ 256 บิต, เวลาต้องไม่ห่างเกิน 5 นาที, ส่งซ้ำไม่ได้ (จำลายเซ็นไว้ 1 ชั่วโมง), เดาผิด 10 ครั้ง/IP → พัก 10 นาที · คีย์ service ของ Supabase อยู่ใน function เท่านั้น ไม่เคยส่งออกไป |
+| เว็บอื่นดึงข้อมูลไปใช้ (CORS misconfiguration) | ข้อมูลตาราง: อนุญาต Origin เดียวแบบตรงตัว — ไม่ใช้ `*`, ไม่สะท้อน Origin ที่ส่งมา, ไม่รับ `null`, ไม่เปิด credentials · ไม่มี Origin = 403 · รูป: อยู่ใน bucket สาธารณะ ชื่อไฟล์เป็น hash 20 หลักที่เดาไม่ได้ (รูปเป็นข้อมูลสาธารณะบนเว็บอยู่แล้ว และการส่งผ่าน function จะกินโควตา 2 เท่า) |
+| เดาไฟล์ (path traversal, API9) | function มีแค่ 3 รูปแบบ path ที่ตรงตัว ไม่รับ query ไม่มีหน้ารายการไฟล์ อย่างอื่น 404 · bucket `data` เป็นส่วนตัว |
+| ข้อมูลส่วนตัวหลุด (API3) | ชีทส่งเฉพาะคอลัมน์สาธารณะ function เขียน CSV ใหม่เฉพาะคอลัมน์ใน schema · ลบ EXIF/GPS ในรูป · ชื่อรูปเป็น hash |
+| ข้อมูลผิดรูปแบบขึ้นเว็บ | ตรวจทุกแถวด้วยกฎเดียวกับหน้าเว็บ ผิดแถวเดียวไม่รับทั้งชุด · ไฟล์ชี้ชุดปัจจุบันเขียนเป็นอย่างสุดท้าย เว็บจึงไม่เห็นชุดครึ่ง ๆ กลาง ๆ |
+| ยิงจนล่ม (API4) | ขนาด body ≤ 20 MB · Supabase จำกัด CPU/เวลา/หน่วยความจำของ function · ไฟล์ข้อมูลและรูป cache ในเบราว์เซอร์ 1 ปี (immutable) |
+| เซิร์ฟเวอร์ถูกเจาะ (API8) | ไม่มีเครื่องของเราให้เจาะ · ไม่มี npm dependency ใน function · bucket `photos` อ่านได้อย่างเดียว เขียนต้องใช้คีย์ service |
+| Header ความปลอดภัย | คำตอบจาก function: `nosniff`, CSP `default-src 'none'; sandbox`, `X-Frame-Options: DENY`, CORP `same-origin`, `Referrer-Policy: no-referrer`, HSTS |
+| มีคนใส่สคริปต์ในชีท (XSS) | หน้าเว็บแสดงทุกช่องแบบข้อความล้วน (`textContent`) + CSP ของหน้าเว็บอนุญาตแค่เว็บตัวเองและ Supabase |
 | ลิงก์หลอก / สีแทรกโค้ด | ลิงก์ต้อง `https://` และโดเมนตรงกับช่องทาง · สีรับเฉพาะ `#RRGGBB` |
-| เซิร์ฟเวอร์ล่ม / เน็ตหลุด | หน้าเว็บอยู่ GitHub ไม่ล่มตาม · ผู้ชมที่เคยเปิดเห็นข้อมูลชุดล่าสุดพร้อมแถบแจ้ง |
+| Supabase ช้า / ล่ม / เกินโควตา | หน้าเว็บอยู่ GitHub ไม่ล่มตาม · รอไม่เกิน 8 วินาที แล้วแสดงข้อมูลชุดล่าสุดที่เครื่องเก็บไว้พร้อมแถบแจ้ง (คนที่ไม่เคยเข้ารอ 15 วินาที แล้วขึ้นปุ่มลองใหม่) |
 
-ข้อจำกัดที่ควรรู้: การเช็ก Origin กันเบราว์เซอร์และเว็บอื่นได้ แต่โปรแกรมที่ไม่ใช่เบราว์เซอร์ปลอม header ได้ — ยอมรับได้เพราะข้อมูลนี้เป็นข้อมูลสาธารณะอยู่แล้ว ส่วนที่ต้องกันจริง (การแก้ข้อมูล) ใช้คีย์ลับ
+ข้อจำกัดที่ควรรู้: การเช็ก Origin กันเบราว์เซอร์และเว็บอื่นได้ แต่โปรแกรมที่ไม่ใช่เบราว์เซอร์ปลอม header ได้ — ยอมรับได้เพราะข้อมูลนี้เป็นข้อมูลสาธารณะอยู่แล้ว ส่วนที่ต้องกันจริง (การแก้ข้อมูล) ใช้คีย์ลับ · ตัวนับ "เดาผิด 10 ครั้ง" นับแยกตาม instance ของ function จึงเป็นด่านเสริม ด่านจริงคือคีย์ 256 บิตที่เดาไม่ได้
 
 ---
 
@@ -165,17 +161,57 @@ docker compose ps             # ต้องขึ้น (healthy)
 npm install            # Tailwind CLI + ฟอนต์ (ครั้งแรก)
 npm run build          # คัดลอกฟอนต์ + สร้าง assets/css/site.css (commit ไฟล์นี้ด้วย)
 npm run watch:css      # ระหว่างแก้หน้าเว็บ
-npm test               # กฎข้อมูล + เซิร์ฟเวอร์ (ลายเซ็น รูป CORS header path)
+npm test               # กฎข้อมูล + เซิร์ฟเวอร์ทั้งสองแบบ (ลายเซ็น รูป CORS header path การเก็บไฟล์)
 npm run template       # สร้าง template/*.xlsx + data/sample*/ ใหม่จาก tools/make_template.py
 
 npm run dev            # http://localhost:5190 — โหมดตัวอย่าง (data/sample = ยังไม่ประกาศรายชื่อ), URL ไม่มี .html แบบ GitHub Pages
 #   ?sample=demo → ข้อมูลสมมติ 3 พรรค   ?sample=many → ข้อมูลสมมติ 7 พรรค (ไว้ดูเลย์เอาต์)
+```
 
-# ลองทั้งระบบในเครื่อง (Docker)
+โค้ดเซิร์ฟเวอร์ข้อมูล (`server/`):
+
+| ไฟล์ | หน้าที่ |
+|---|---|
+| `release.mjs` | ตรวจลายเซ็น ตรวจข้อมูล ล้างรูป → ไฟล์ของชุดข้อมูล (ใช้ร่วมกันทั้งสองแบบ) |
+| `rules.mjs` | รูปแบบ path, header ความปลอดภัย, ตรวจ `ALLOWED_ORIGIN` (ใช้ร่วมกัน) |
+| `photo.mjs` | ตรวจว่าเป็นรูปจริง ลบ EXIF/XMP/ข้อความแฝง |
+| `edge.mjs` + `supabase-store.mjs` | Supabase Edge Function (`supabase/functions/data/index.ts`) — `tools/stage-function.mjs` คัดลอกไฟล์เหล่านี้ไปไว้ข้าง `index.ts` ตอน deploy |
+| `receiver.mjs` + `read.mjs` | แบบรันบนเครื่องของเราเอง (ภาคผนวก) |
+
+เปลี่ยนคอลัมน์เมื่อไร ต้องแก้พร้อมกัน: `tools/make_template.py`, `assets/js/schema.js`, `PUBLIC` ใน `apps-script/Code.gs` และเพิ่ม `SCHEMA_VERSION` แล้วรัน `npm run template` (เทสต์จะเตือนถ้า Apps Script ไม่ตรง)
+
+---
+
+## ภาคผนวก — รันเซิร์ฟเวอร์ข้อมูลบนเครื่องของเราเอง (Docker + Cloudflare Tunnel)
+
+ใช้แทน Supabase ได้ถ้าต้องการ (ไม่มีเพดานโควตา แต่ขึ้นกับไฟบ้าน/เน็ตบ้าน) ต้องมีโดเมนที่ใช้ DNS ของ Cloudflare
+ตัวอย่างใช้ `data.example.com` = เซิร์ฟเวอร์ข้อมูล
+
+```bash
+git clone <repo ของ org> so-election && cd so-election/deploy
+cp .env.example .env && chmod 600 .env
+openssl rand -hex 32          # → PUBLISH_SECRET ใน .env (และในชีท)
+nano .env                     # ALLOWED_ORIGIN=https://vote-kmutnb-prachin.github.io
+docker compose up -d --build
+docker compose ps             # ต้องขึ้น (healthy)
+```
+
+- พอร์ต 8088 เปิดเฉพาะในเครื่อง (`127.0.0.1`) — ทางเข้าจากข้างนอกมีทางเดียวคือ Tunnel · ข้อมูลอยู่ใน Docker volume `so-election_so-data`
+- อัปเดตโค้ด: `git pull && docker compose up -d --build` · ย้อนข้อมูลกลับชุดก่อน: `docker compose exec data node server/receiver.mjs rollback`
+- **Tunnel**: Zero Trust > Networks > Tunnels > Public hostname: `data` · Service **HTTP** · `localhost:8088` (cloudflared ใน container ต้องใช้ `network_mode: host`)
+- **กฎ WAF** (Security > WAF > Custom rules, Action **Block**) — Cloudflare ส่งไฟล์ที่ cache ไว้โดยไม่ถามเซิร์ฟเวอร์ จึงต้องเช็ก Origin ที่ขอบด้วย:
+  ```
+  (http.host eq "data.example.com" and http.request.uri.path ne "/api/publish" and not any(http.request.headers["origin"][*] eq "https://vote-kmutnb-prachin.github.io"))
+  ```
+- **Rate limit** เฉพาะ `/api/publish`: 5 ครั้ง / 10 วินาที ต่อ IP (ไม่จำกัดฝั่งอ่าน: นักศึกษาใช้ IP ออกเน็ตร่วมกัน)
+- Always Use HTTPS, TLS ขั้นต่ำ 1.2 · ห้ามตั้ง Cache Everything ให้ `/live/` · ห้ามเปิด Under Attack Mode (`fetch()` ผ่าน challenge ไม่ได้)
+- ชีท: `PUBLISH_URL` = `https://data.example.com/api/publish` · GitHub: `DATA_BASE` = `https://data.example.com`
+
+ลองทั้งระบบในเครื่องนักพัฒนา:
+
+```bash
 #   deploy/.env: PUBLISH_SECRET=<สุ่ม>  ALLOWED_ORIGIN=http://localhost:5191
 docker compose -f deploy/compose.yaml up -d --build
 DATA_BASE=http://localhost:8088 node tools/build-site.mjs
 node tools/dev-server.mjs _site 5191
 ```
-
-เปลี่ยนคอลัมน์เมื่อไร ต้องแก้พร้อมกัน: `tools/make_template.py`, `assets/js/schema.js`, `PUBLIC` ใน `apps-script/Code.gs` และเพิ่ม `SCHEMA_VERSION` แล้วรัน `npm run template` (เทสต์จะเตือนถ้า Apps Script ไม่ตรง)
