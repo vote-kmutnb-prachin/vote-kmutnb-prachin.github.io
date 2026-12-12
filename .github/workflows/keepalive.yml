@@ -1,0 +1,28 @@
+# Supabase pauses free projects after 7 days without use. Ask the data server for the current
+# release once a day so a quiet week (before candidates are announced, a holiday) never pauses it.
+# Note: GitHub turns scheduled workflows off after 60 days without commits — re-enable it in
+# the Actions tab if that happens.
+name: Keep the data server awake
+
+on:
+  schedule:
+    - cron: "23 1 * * *" # every day, 08:23 Thai time
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    if: startsWith(vars.DATA_BASE, 'https://')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read the live manifest like the website does
+        env:
+          DATA_BASE: ${{ vars.DATA_BASE }}
+          SITE: https://${{ github.repository_owner }}.github.io
+        run: |
+          code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 -H "Origin: $SITE" "$DATA_BASE/live/manifest.json")
+          echo "manifest: HTTP $code"
+          # 200 = live data · 503 = nothing published yet (the server still answered)
+          [ "$code" = 200 ] || [ "$code" = 503 ]

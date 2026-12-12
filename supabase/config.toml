@@ -1,0 +1,8 @@
+# Only what `supabase functions deploy` needs. The project itself is set up in the Supabase
+# dashboard (SETUP.md); the deploy workflow passes the project ref.
+project_id = "vote-kmutnb-prachin"
+
+[functions.data]
+# The website and the Google Sheet call this function without a Supabase login:
+# reads are locked to our website's Origin, publishing needs the HMAC key (server/edge.mjs).
+verify_jwt = false

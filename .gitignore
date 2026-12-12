@@ -12,3 +12,9 @@ data/releases/
 data/photos/
 .env
 _site/
+
+# Supabase function: modules copied in by tools/stage-function.mjs before deploy; CLI state
+supabase/functions/data/server/
+supabase/functions/data/assets/
+supabase/.temp/
+supabase/.branches/
