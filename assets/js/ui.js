@@ -141,8 +141,8 @@ export function avatar(person, color = MAIN, cls = "size-16", folder = "candidat
 }
 
 /* ───────────────────────────── page shell ───────────────────────────── */
-const NAV = [["index", "ภาพรวม", "index.html"], ["party", "รายพรรค", "party.html"], ["council", "สภานักศึกษา", "council.html"],
-  ["schedule", "กำหนดการ", "schedule.html"], ["news", "ประกาศ", "news.html"]];
+const NAV = [["index", "ภาพรวม", "./"], ["party", "รายพรรค", "party"], ["council", "สภานักศึกษา", "council"],
+  ["schedule", "กำหนดการ", "schedule"], ["news", "ประกาศ", "news"]];
 
 export function getTrack() {
   return new URLSearchParams(location.search).get("track") === "council" ? "council" : "exec";
@@ -152,14 +152,14 @@ export const withTrack = (file, track) => (track === "council" ? `${file}?track=
 function header(settings, active, track) {
   const navActive = (k) => k === active;
   const links = NAV.map(([k, label, href]) => h("a", { href, class: "nav-link", "aria-current": navActive(k) ? "page" : null, text: label }));
-  const cta = settings.apply_status ? h("a", { href: "apply.html", class: "inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-main transition hover:-translate-y-0.5 hover:shadow-lg" },
+  const cta = settings.apply_status ? h("a", { href: "apply", class: "inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-main transition hover:-translate-y-0.5 hover:shadow-lg" },
     h("span", { class: "size-2 animate-pulse rounded-full bg-main" }), settings.apply_status) : null;
 
   const panel = h("div", { id: "mnav", class: "mnav", hidden: true },
     h("nav", { class: "flex flex-col gap-1 p-4", "aria-label": "เมนูหลัก (มือถือ)" },
       ...NAV.map(([k, label, href]) => h("a", { href, class: "rounded-xl px-4 py-3 font-head text-lg font-medium text-ink hover:bg-soft aria-[current=page]:bg-soft aria-[current=page]:text-main",
         "aria-current": k === active ? "page" : null, text: label })),
-      cta ? h("a", { href: "apply.html", class: "mt-2 rounded-full bg-main px-4 py-3 text-center font-semibold text-white", text: settings.apply_status }) : null));
+      cta ? h("a", { href: "apply", class: "mt-2 rounded-full bg-main px-4 py-3 text-center font-semibold text-white", text: settings.apply_status }) : null));
   const burger = h("button", { type: "button", class: "grid size-11 place-items-center rounded-full text-white hover:bg-white/10 md:hidden",
     "aria-label": "เปิดเมนู", "aria-expanded": "false", "aria-controls": "mnav" }, icon("menu", "size-6"));
   burger.addEventListener("click", () => {
@@ -171,7 +171,7 @@ function header(settings, active, track) {
 
   return h("header", { class: "sticky top-0 z-40 bg-main text-white shadow-[0_1px_0_rgba(0,0,0,.08)]" },
     h("div", { class: "mx-auto flex h-16 max-w-[1240px] items-center gap-4 px-5 md:h-[72px] md:px-8" },
-      h("a", { href: "index.html", class: "flex min-w-0 items-center gap-3" },
+      h("a", { href: "./", class: "flex min-w-0 items-center gap-3" },
         logos("size-9 md:size-11"),
         h("span", { class: "min-w-0 leading-tight" },
           h("span", { class: "block truncate font-head text-lg font-semibold md:text-xl", text: settings.site_title || "เลือกตั้ง SO" }),
@@ -201,12 +201,12 @@ function footer() {
 // Exec / council switch + underline tabs (same pattern as the Figma design)
 export function subnav(track, current) {
   const sw = h("div", { class: "inline-flex rounded-full bg-[#f1f1f1] p-1", role: "group", "aria-label": "ประเภทการเลือกตั้ง" },
-    ...[["exec", "คณะกรรมการบริหาร", "index.html"], ["council", "สภานักศึกษา", "council.html"]].map(([k, label, href]) =>
+    ...[["exec", "คณะกรรมการบริหาร", "./"], ["council", "สภานักศึกษา", "council"]].map(([k, label, href]) =>
       h("a", { href, "aria-current": k === track ? "page" : null,
         class: "rounded-full px-4 py-2 text-sm font-medium text-[#555] transition aria-[current=page]:bg-main aria-[current=page]:text-white aria-[current=page]:shadow md:px-5", text: label })));
   const tabs = track === "council"
-    ? [["overview", "ภาพรวม", "council.html"], ["list", "รายชื่อผู้สมัคร", "candidates.html"], ["schedule", "กำหนดการ", "schedule.html?track=council"], ["news", "ประกาศ", "news.html?track=council"]]
-    : [["overview", "ภาพรวม", "index.html"], ["party", "รายพรรค", "party.html"], ["schedule", "กำหนดการ", "schedule.html"], ["news", "ประกาศ", "news.html"]];
+    ? [["overview", "ภาพรวม", "council"], ["list", "รายชื่อผู้สมัคร", "candidates"], ["schedule", "กำหนดการ", "schedule?track=council"], ["news", "ประกาศ", "news?track=council"]]
+    : [["overview", "ภาพรวม", "./"], ["party", "รายพรรค", "party"], ["schedule", "กำหนดการ", "schedule"], ["news", "ประกาศ", "news"]];
   return h("div", { class: "mb-8 flex flex-col gap-5" }, h("div", {}, sw),
     h("nav", { class: "no-scrollbar -mx-5 flex gap-6 overflow-x-auto border-b border-[#ececec] px-5 md:mx-0 md:px-0", "aria-label": "หัวข้อ" },
       ...tabs.map(([k, label, href]) => h("a", { href, "aria-current": k === current ? "page" : null,
@@ -428,8 +428,8 @@ export function emptyState({ title, sub, settings = {}, schedule = [], track = "
       h("h3", { class: "mt-4 max-w-xl font-head text-3xl font-semibold leading-tight text-ink md:text-4xl", text: title }),
       h("p", { class: "mt-3 max-w-xl text-pretty text-[#6b4f4f]", text: sub }),
       h("div", { class: "mt-7 flex flex-wrap gap-3" },
-        settings.apply_status ? btn("apply.html", "วิธีสมัคร", true) : null,
-        btn(track === "council" ? "schedule.html?track=council" : "schedule.html", "ดูกำหนดการ", false),
+        settings.apply_status ? btn("apply", "วิธีสมัคร", true) : null,
+        btn(track === "council" ? "schedule?track=council" : "schedule", "ดูกำหนดการ", false),
         settings.ect_facebook_url ? btn(settings.ect_facebook_url, "ติดตามเพจ กกต.", false, true) : null)),
     ghosts ? h("div", { class: "grid gap-4 sm:grid-cols-2 lg:grid-cols-3", "aria-hidden": "true" },
       ...Array.from({ length: ghosts }, (_, i) => h("div", { class: ["", "hidden sm:block", "hidden lg:block"][Math.min(i, 2)] }, ghostCard(i)))) : null);

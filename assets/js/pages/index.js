@@ -13,7 +13,7 @@ boot({ tabs: ["parties", "members", "schedule", "announcements"], active: "index
   const ghostFace = (txt) => h("span", { class: "grid place-items-center rounded-full bg-white/15 font-head font-semibold text-white ring-4 ring-white/70 size-14 text-lg md:size-28 md:text-3xl", text: txt });
   const faces = leads.length
     ? h("div", { class: "flex -space-x-3 md:-space-x-4" }, ...leads.slice(0, MAXF).map(({ p, m }) =>
-        h("a", { href: `party.html?id=${p.party_id}`, class: "rounded-full ring-4 ring-white transition hover:z-10 hover:-translate-y-1", title: `${m.name} · พรรค${p.name}` },
+        h("a", { href: `party?id=${p.party_id}`, class: "rounded-full ring-4 ring-white transition hover:z-10 hover:-translate-y-1", title: `${m.name} · พรรค${p.name}` },
           avatar(m, p.color, "size-14 md:size-28"))),
         leads.length > MAXF ? h("a", { href: "#parties", class: "relative rounded-full transition hover:-translate-y-1", "aria-label": `อีก ${leads.length - MAXF} พรรค` }, ghostFace(`+${leads.length - MAXF}`)) : null)
     : h("div", { class: "flex -space-x-3 md:-space-x-4", "aria-hidden": "true" }, ghostFace("?"), ghostFace("?"), ghostFace("?"));
@@ -33,7 +33,7 @@ boot({ tabs: ["parties", "members", "schedule", "announcements"], active: "index
             "ดูทุกพรรค", icon("arrow", "size-5")))
         : h("div", {},
           h("p", { class: "max-w-md text-lg opacity-95", text: `ยังไม่ประกาศรายชื่อพรรค${when ? ` · จะประกาศ ${when}` : ""}` }),
-          h("a", { href: s.apply_status ? "apply.html" : "schedule.html", class: "mt-6 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 font-semibold text-ink transition hover:-translate-y-0.5 hover:shadow-lg" },
+          h("a", { href: s.apply_status ? "apply" : "schedule", class: "mt-6 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 font-semibold text-ink transition hover:-translate-y-0.5 hover:shadow-lg" },
             s.apply_status ? "วิธีสมัครแบบพรรค" : "ดูกำหนดการ", icon("arrow", "size-5"))),
         faces),
     }),
@@ -46,7 +46,7 @@ boot({ tabs: ["parties", "members", "schedule", "announcements"], active: "index
   for (const p of parties) {
     const lead = membersOf(data, p.party_id)[0];
     const ink = isLight(p.color) ? "text-ink" : "text-white";
-    grid.append(h("a", { href: `party.html?id=${p.party_id}`, class: "reveal lift group flex flex-col overflow-hidden rounded-[24px] border border-[#ececec] bg-white" },
+    grid.append(h("a", { href: `party?id=${p.party_id}`, class: "reveal lift group flex flex-col overflow-hidden rounded-[24px] border border-[#ececec] bg-white" },
       h("div", { class: `relative isolate h-40 overflow-hidden p-6 ${ink}`, style: { "background-color": p.color } },
         steps({ size: 220, colors: partySteps(p.color), cls: "-z-10 -right-4 -bottom-10 size-[220px] transition duration-500 group-hover:scale-110 origin-bottom-right" }),
         h("p", { class: "text-sm opacity-90", text: "พรรคหมายเลข" }),
@@ -77,8 +77,8 @@ boot({ tabs: ["parties", "members", "schedule", "announcements"], active: "index
   // news + schedule
   const news = data.announcements.filter((a) => inTrack(a, "exec")).sort((a, b) => (b.date || "").localeCompare(a.date || "")).slice(0, 3);
   main.append(h("section", { class: "mt-14 grid gap-6 lg:grid-cols-[1fr_420px]" },
-    card("reveal p-5 sm:p-7", heading("ประกาศ กกต.", arrowLink("news.html", "ทั้งหมด")),
+    card("reveal p-5 sm:p-7", heading("ประกาศ กกต.", arrowLink("news", "ทั้งหมด")),
       news.length ? h("div", { class: "divide-y divide-[#eee]" }, ...news.map((a) => newsItem(a, { compact: true }))) : h("p", { class: "text-[#888]", text: "ยังไม่มีประกาศ" })),
-    card("reveal p-5 sm:p-7", heading("กำหนดการ", arrowLink("schedule.html", "ทั้งหมด")),
+    card("reveal p-5 sm:p-7", heading("กำหนดการ", arrowLink("schedule", "ทั้งหมด")),
       timeline(data.schedule.filter((r) => inTrack(r, "exec")).sort((a, b) => a.order - b.order), { compact: true }))));
 });

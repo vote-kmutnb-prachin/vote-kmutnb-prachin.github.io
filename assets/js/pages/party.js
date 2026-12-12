@@ -17,7 +17,7 @@ boot({ tabs: ["parties", "members", "policies", "channels", "schedule"], active:
 
   // party switcher
   main.append(h("nav", { class: "no-scrollbar -mx-5 mb-6 flex gap-2 overflow-x-auto px-5 md:mx-0 md:flex-wrap md:overflow-visible md:px-0", "aria-label": "เลือกพรรค" },
-    ...parties.map((q) => h("a", { href: `party.html?id=${q.party_id}`, "aria-current": q === p ? "page" : null,
+    ...parties.map((q) => h("a", { href: `party?id=${q.party_id}`, "aria-current": q === p ? "page" : null,
       class: "inline-flex shrink-0 items-center gap-2 rounded-full border border-[#e6e6e6] bg-white px-4 py-2 text-sm font-medium transition hover:border-[#ccc] aria-[current=page]:border-transparent aria-[current=page]:text-white",
       style: q === p ? { "background-color": isLight(q.color) ? "#17110f" : q.color } : {} },
       h("span", { class: "grid size-6 place-items-center rounded-full text-xs font-semibold text-white", style: { "background-color": q === p ? "rgba(255,255,255,.25)" : q.color }, text: String(q.number) }),
@@ -95,7 +95,7 @@ boot({ tabs: ["parties", "members", "policies", "channels", "schedule"], active:
 
   // prev/next party
   const at = parties.indexOf(p);
-  const nb = (q, dir) => q ? h("a", { href: `party.html?id=${q.party_id}`, class: `group flex items-center gap-3 rounded-2xl border border-[#ececec] p-4 transition hover:bg-[#fafafa] ${dir === "next" ? "justify-end text-right" : ""}` },
+  const nb = (q, dir) => q ? h("a", { href: `party?id=${q.party_id}`, class: `group flex items-center gap-3 rounded-2xl border border-[#ececec] p-4 transition hover:bg-[#fafafa] ${dir === "next" ? "justify-end text-right" : ""}` },
     dir === "prev" ? icon("back", "size-5 text-[#999] transition group-hover:-translate-x-1") : null,
     h("span", {}, h("span", { class: "block text-xs text-[#888]", text: dir === "next" ? "พรรคถัดไป" : "พรรคก่อนหน้า" }), h("span", { class: "font-semibold", text: `${q.number} พรรค${q.name}` })),
     dir === "next" ? icon("arrow", "size-5 text-[#999] transition group-hover:translate-x-1") : null) : h("span");

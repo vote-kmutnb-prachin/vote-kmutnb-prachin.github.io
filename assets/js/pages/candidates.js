@@ -28,7 +28,7 @@ boot({ tabs: ["council", "schedule", "faculties"], active: "council" }, (data, m
       const label = i === null ? `ทั้งหมด ${list.length}` : `${fac.short(facs[i])} ${list.filter((c) => c.faculty === facs[i]).length}`;
       return h("button", { type: "button", "aria-pressed": String(on), text: label,
         class: `rounded-full px-4 py-2 text-sm font-medium transition ${on ? "bg-ink text-white" : "border border-[#e6e6e6] bg-white text-ink hover:border-[#bbb]"}`,
-        on: { click: () => { current = i; history.replaceState(null, "", i === null ? "candidates.html" : `candidates.html?fac=${i}`); draw(); } } });
+        on: { click: () => { current = i; history.replaceState(null, "", i === null ? "candidates" : `candidates?fac=${i}`); draw(); } } });
     }));
     const shown = list.filter((c) => current === null || c.faculty === facs[current]);
     const people = shown.map(personFromCouncil);

@@ -168,14 +168,14 @@ npm run watch:css      # ระหว่างแก้หน้าเว็บ
 npm test               # กฎข้อมูล + เซิร์ฟเวอร์ (ลายเซ็น รูป CORS header path)
 npm run template       # สร้าง template/*.xlsx + data/sample*/ ใหม่จาก tools/make_template.py
 
-python -m http.server 5190   # http://localhost:5190 — โหมดตัวอย่าง (data/sample = ยังไม่ประกาศรายชื่อ)
+npm run dev            # http://localhost:5190 — โหมดตัวอย่าง (data/sample = ยังไม่ประกาศรายชื่อ), URL ไม่มี .html แบบ GitHub Pages
 #   ?sample=demo → ข้อมูลสมมติ 3 พรรค   ?sample=many → ข้อมูลสมมติ 7 พรรค (ไว้ดูเลย์เอาต์)
 
 # ลองทั้งระบบในเครื่อง (Docker)
 #   deploy/.env: PUBLISH_SECRET=<สุ่ม>  ALLOWED_ORIGIN=http://localhost:5191
 docker compose -f deploy/compose.yaml up -d --build
 DATA_BASE=http://localhost:8088 node tools/build-site.mjs
-python -m http.server 5191 --directory _site
+node tools/dev-server.mjs _site 5191
 ```
 
 เปลี่ยนคอลัมน์เมื่อไร ต้องแก้พร้อมกัน: `tools/make_template.py`, `assets/js/schema.js`, `PUBLIC` ใน `apps-script/Code.gs` และเพิ่ม `SCHEMA_VERSION` แล้วรัน `npm run template` (เทสต์จะเตือนถ้า Apps Script ไม่ตรง)
