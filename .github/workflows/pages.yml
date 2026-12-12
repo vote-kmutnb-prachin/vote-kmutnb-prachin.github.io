@@ -1,6 +1,6 @@
 # Test, build and publish the site to GitHub Pages.
 # Only the files the site needs are uploaded — template/, tools/, tests/, src/, server/ and
-# the demo data sets never go online. The data itself comes from our data server (DATA_BASE).
+# the demo data sets never go online. The data itself comes from the data server (DATA_BASE).
 name: Deploy to GitHub Pages
 
 on:
@@ -41,7 +41,7 @@ jobs:
 
       - name: Collect site files (allowlist) and point the site at the data server
         # Settings → Secrets and variables → Actions → Variables → DATA_BASE
-        #   https://data.<domain>  (or "sample" while the server isn't ready: shows "not announced yet")
+        #   https://<ref>.supabase.co/functions/v1/data  (or "sample" while it isn't ready: "not announced yet")
         env:
           DATA_BASE: ${{ vars.DATA_BASE }}
         run: node tools/build-site.mjs

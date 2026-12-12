@@ -1,9 +1,10 @@
 // Loads the published data set, validates it, and keeps a last-good copy in localStorage
 // so an outage of the data server never shows a broken page to returning visitors.
 //
-// live   (CONFIG.dataBase set — our data server behind Cloudflare Tunnel):
+// live   (CONFIG.dataBase set — the data server: a Supabase Edge Function, or our own machine):
 //          <dataBase>/live/manifest.json      → { id }   tiny, re-checked every visit
-//          <dataBase>/releases/<id>/<tab>.csv            never changes → cached by Cloudflare + browser
+//          <dataBase>/releases/<id>/<tab>.csv            never changes → kept by the browser
+//          <photoBase>/<hash>.jpg                         never changes → kept by the browser
 //        Every tab of one page comes from the same release, so a publish can't mix old and new data.
 // sample (CONFIG.dataBase empty): data/<set>/<tab>.csv from this repo. Default set = nothing announced
 //        yet; ?sample=demo (3 made-up parties) / ?sample=many (7) work on localhost only.
@@ -25,16 +26,20 @@ const LIVE = Boolean(CONFIG.dataBase);
 const SAMPLE = LIVE ? "" : (LOCAL && { demo: "sample-demo", many: "sample-many" }[new URLSearchParams(location.search).get("sample")]) || "sample";
 const STORE = `so-election:v${SCHEMA_VERSION}:${LIVE ? "live" : SAMPLE}`;
 
-// The data server's base URL — https only (plain http allowed for a server on this machine while testing).
-function base() {
-  const u = new URL(CONFIG.dataBase);
+// https only (plain http allowed for a server on this machine while testing); no login, query or #.
+function checked(value) {
+  const u = new URL(value);
   const ok = u.protocol === "https:" || (LOCAL && u.protocol === "http:" && ["localhost", "127.0.0.1"].includes(u.hostname));
-  if (!ok || u.username || u.password || u.search || u.hash) throw new Error("CONFIG.dataBase ต้องเป็นลิงก์ https:// ของเซิร์ฟเวอร์ข้อมูล");
+  if (!ok || u.username || u.password || u.search || u.hash) throw new Error("CONFIG.dataBase / photoBase ต้องเป็นลิงก์ https://");
   return u.href.replace(/\/+$/, "");
 }
+// the data server (Supabase: https://<ref>.supabase.co/functions/v1/data · our own machine: https://data.example.com)
+const base = () => checked(CONFIG.dataBase);
 
+// photos: Supabase serves them from a public bucket (photoBase); our own server under <dataBase>/photos
 export function photoURL(file) {
-  return LIVE ? `${base()}/photos/${file}` : `assets/img/candidates/${file}`;
+  if (!LIVE) return `assets/img/candidates/${file}`;
+  return `${CONFIG.photoBase ? checked(CONFIG.photoBase) : `${base()}/photos`}/${file}`;
 }
 
 async function get(url, signal, { fresh = false } = {}) {

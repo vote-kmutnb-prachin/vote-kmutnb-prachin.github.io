@@ -6,8 +6,9 @@
  * และคอลัมน์ note ใน settings ไม่ถูกส่งออก
  *
  * Script Properties (การตั้งค่าโปรเจกต์ > คุณสมบัติของสคริปต์):
- *   PUBLISH_URL      https://data.<โดเมน>/api/publish   (เซิร์ฟเวอร์ข้อมูล ไม่ใช่ที่อยู่หน้าเว็บ)
- *   PUBLISH_SECRET   คีย์ลับ (อย่างน้อย 32 ตัวอักษร) ต้องตรงกับไฟล์ .env บนเซิร์ฟเวอร์
+ *   PUBLISH_URL      https://<project ref>.supabase.co/functions/v1/data/api/publish
+ *                    (เซิร์ฟเวอร์ข้อมูล ไม่ใช่ที่อยู่หน้าเว็บ — ดู SETUP.md)
+ *   PUBLISH_SECRET   คีย์ลับ (อย่างน้อย 32 ตัวอักษร) ต้องตรงกับ PUBLISH_SECRET ที่ตั้งใน Supabase
  *   PHOTO_FOLDER_ID  ID ของโฟลเดอร์ Drive ที่เก็บรูปผู้สมัคร (ส่วนท้ายของลิงก์โฟลเดอร์)
  */
 
@@ -24,7 +25,9 @@ var PUBLIC = {
   faculties: ["name", "short_name"]
 };
 var PHOTO_COLS = { members: "photo_file", council: "photo_file", parties: "logo_file" };
-var PHOTO_SIZE = 800; // px, longest side — Drive resizes and re-encodes (drops camera metadata)
+var PHOTO_SIZE = 400; // px, longest side — Drive resizes and re-encodes (drops camera metadata).
+                      // 400 is sharp at the sizes the site shows and keeps first visits light
+                      // (the free data plan counts every byte sent to new visitors).
 
 function onOpen() {
   SpreadsheetApp.getUi()
@@ -42,7 +45,7 @@ function props_() {
 
 function checkSetup() {
   var ui = SpreadsheetApp.getUi(), c = props_(), msg = [];
-  msg.push(/^https:\/\/[^\/]+\/api\/publish$/.test(c.url) ? "✓ PUBLISH_URL" : "✗ PUBLISH_URL ต้องเป็น https://<โดเมน>/api/publish");
+  msg.push(/^https:\/\/[^\/?#]+(\/[\w.-]+)*\/api\/publish$/.test(c.url) ? "✓ PUBLISH_URL" : "✗ PUBLISH_URL ต้องเป็น https://…/api/publish (ดู SETUP.md)");
   msg.push(c.secret.length >= 32 ? "✓ PUBLISH_SECRET" : "✗ PUBLISH_SECRET สั้นเกินไป (อย่างน้อย 32 ตัว)");
   try { msg.push(c.folder ? "✓ โฟลเดอร์รูป: " + DriveApp.getFolderById(c.folder).getName() : "– ยังไม่ตั้ง PHOTO_FOLDER_ID (ถ้าไม่มีรูปก็ไม่เป็นไร)"); }
   catch (e) { msg.push("✗ เปิดโฟลเดอร์รูปไม่ได้ — ตรวจ PHOTO_FOLDER_ID และสิทธิ์เข้าถึง"); }

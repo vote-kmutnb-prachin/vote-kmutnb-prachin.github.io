@@ -1,26 +1,39 @@
 // Build the folder that GitHub Pages serves (_site/). Run by .github/workflows/pages.yml.
 //
-//   DATA_BASE=https://data.example.com node tools/build-site.mjs   → live: data from our data server
-//   DATA_BASE=sample node tools/build-site.mjs                     → no server yet: "not announced" page
+//   DATA_BASE=https://<ref>.supabase.co/functions/v1/data node tools/build-site.mjs   → live: Supabase
+//   DATA_BASE=https://data.example.com node tools/build-site.mjs                      → live: our own machine
+//   DATA_BASE=sample node tools/build-site.mjs                                        → "not announced" page
+//   PHOTO_BASE (optional) overrides where photos load from. Default: Supabase → its public "photos"
+//   bucket; anything else → <DATA_BASE>/photos.
 //
 // Only an allowlist of files is copied (templates, tools, tests, demo data and sources never go
-// online). config.js gets the data server address, and each page's Content-Security-Policy is
-// widened by exactly that one origin for fetch() and <img> — nothing else.
+// online). config.js gets the two addresses, and each page's Content-Security-Policy is widened by
+// exactly those origins — the data one for fetch(), the photo one for <img> — nothing else.
 import fs from "node:fs";
 import path from "node:path";
 
 const OUT = "_site";
 const raw = (process.env.DATA_BASE || "").trim();
-if (!raw) fail("DATA_BASE is not set. GitHub → Settings → Secrets and variables → Actions → Variables → DATA_BASE (https://data.<your domain> or sample).");
+if (!raw) fail("DATA_BASE is not set. GitHub → Settings → Secrets and variables → Actions → Variables → DATA_BASE (https://<ref>.supabase.co/functions/v1/data or sample).");
 
-let origin = "";
+let dataBase = "", photoBase = "";
 if (raw !== "sample") {
+  dataBase = address(raw, "DATA_BASE");
+  const sb = /^https:\/\/([a-z0-9]+)\.supabase\.co\/functions\/v1\/[\w-]+$/.exec(dataBase);
+  const photoRaw = (process.env.PHOTO_BASE || "").trim();
+  photoBase = photoRaw ? address(photoRaw, "PHOTO_BASE") : sb ? `https://${sb[1]}.supabase.co/storage/v1/object/public/photos` : "";
+}
+const origin = dataBase && new URL(dataBase).origin;
+const photoOrigin = dataBase && new URL(photoBase || dataBase).origin;
+
+// https (http only for a server on this machine), no login / query / #, no trailing slash
+function address(value, name) {
   let u;
-  try { u = new URL(raw); } catch { fail(`DATA_BASE is not a URL: ${raw}`); }
+  try { u = new URL(value); } catch { fail(`${name} is not a URL: ${value}`); }
   const local = ["localhost", "127.0.0.1"].includes(u.hostname);
-  if (u.protocol !== "https:" && !(local && u.protocol === "http:")) fail("DATA_BASE must start with https://");
-  if (u.origin !== raw.replace(/\/+$/, "")) fail(`DATA_BASE must be only the address, without a path — e.g. ${u.origin}`);
-  origin = u.origin;
+  if (u.protocol !== "https:" && !(local && u.protocol === "http:")) fail(`${name} must start with https://`);
+  if (u.username || u.password || u.search || u.hash) fail(`${name} must be a plain address (no login, ? or #): ${value}`);
+  return (u.origin + u.pathname).replace(/\/+$/, "");
 }
 
 fs.rmSync(OUT, { recursive: true, force: true });
@@ -28,23 +41,22 @@ fs.mkdirSync(OUT);
 const pages = fs.readdirSync(".").filter((f) => f.endsWith(".html"));
 for (const f of [...pages, ".nojekyll"]) fs.copyFileSync(f, path.join(OUT, f));
 fs.cpSync("assets", path.join(OUT, "assets"), { recursive: true });
-if (!origin) fs.cpSync("data/sample", path.join(OUT, "data/sample"), { recursive: true });
+if (!dataBase) fs.cpSync("data/sample", path.join(OUT, "data/sample"), { recursive: true });
 
-// config.js: the data server address (sample mode keeps the repo's empty value)
+// config.js: the two addresses (sample mode keeps the repo's empty values)
 const cfgFile = path.join(OUT, "assets/js/config.js");
 const cfg = fs.readFileSync(cfgFile, "utf8");
-const cfgOut = cfg.replace(/dataBase: "[^"]*"/, `dataBase: ${JSON.stringify(origin)}`);
-if (cfgOut === cfg && origin) fail("could not set dataBase in config.js");
+const cfgOut = cfg.replace(/dataBase: "[^"]*"/, `dataBase: ${JSON.stringify(dataBase)}`).replace(/photoBase: "[^"]*"/, `photoBase: ${JSON.stringify(photoBase)}`);
+if (dataBase && !(cfgOut.includes(`dataBase: ${JSON.stringify(dataBase)}`) && cfgOut.includes(`photoBase: ${JSON.stringify(photoBase)}`))) fail("could not set the addresses in config.js");
 fs.writeFileSync(cfgFile, cfgOut);
 
-// CSP: allow that one origin for data (connect-src) and photos (img-src)
-if (origin) {
+// CSP: the data origin for fetch() (connect-src), the photo origin for <img> (img-src)
+if (dataBase) {
   for (const f of pages) {
     const file = path.join(OUT, f);
     const html = fs.readFileSync(file, "utf8");
-    const out = html.replace("connect-src 'self';", `connect-src 'self' ${origin};`).replace("img-src 'self' data:;", `img-src 'self' data: ${origin};`);
-    if ((out.match(new RegExp(origin.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g")) || []).length !== 2) fail(`${f}: CSP not in the expected form`);
-    fs.writeFileSync(file, out);
+    if (!html.includes("connect-src 'self';") || !html.includes("img-src 'self' data:;")) fail(`${f}: CSP not in the expected form`);
+    fs.writeFileSync(file, html.replace("connect-src 'self';", `connect-src 'self' ${origin};`).replace("img-src 'self' data:;", `img-src 'self' data: ${photoOrigin};`));
   }
 }
 
@@ -59,6 +71,6 @@ const files = [];
     else files.push(p);
   }
 })(OUT);
-console.log(`site → ${OUT}/ (${files.length} files), data: ${origin || "sample (not announced yet)"}`);
+console.log(`site → ${OUT}/ (${files.length} files), data: ${dataBase || "sample (not announced yet)"}${dataBase ? `, photos: ${photoBase || `${dataBase}/photos`}` : ""}`);
 
 function fail(msg) { console.error(`build-site: ${msg}`); process.exit(1); }
