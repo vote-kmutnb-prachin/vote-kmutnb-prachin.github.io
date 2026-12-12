@@ -140,8 +140,9 @@ export function avatar(person, color = MAIN, cls = "size-16", folder = "candidat
   return wrap;
 }
 
-// Party mark: the logo from the sheet on a white circle (kept in colour — a logo is not a face),
-// or the party's short name on a circle of the party colour when there is no logo or it fails to load.
+// Party mark: the logo from the sheet filling a white circle (cover — a square logo fits best; kept in colour,
+// a logo is not a face), or the party's short name on a circle of the party colour when there is no logo
+// or it fails to load.
 // The white ring keeps the short-name circle visible on the party-colour heroes.
 export function partyLogo(p, cls = "size-12") {
   const wrap = h("span", { class: `@container inline-grid shrink-0 place-items-center overflow-hidden rounded-full bg-white ring-white ${cls}` });
@@ -152,7 +153,7 @@ export function partyLogo(p, cls = "size-12") {
   };
   if (p.logo_file) {
     const img = h("img", { src: photoURL(p.logo_file), alt: "", loading: "lazy", decoding: "async",
-      crossorigin: "anonymous", referrerpolicy: "no-referrer", class: "size-full object-contain p-[12%]" });
+      crossorigin: "anonymous", referrerpolicy: "no-referrer", class: "size-full object-cover" });
     img.addEventListener("error", fallback, { once: true });
     wrap.append(img);
   } else fallback();
