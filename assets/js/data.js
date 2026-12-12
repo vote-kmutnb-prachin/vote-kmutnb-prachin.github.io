@@ -6,8 +6,9 @@ import { SCHEMA_VERSION, settingsMap, validateTab } from "./schema.js";
 
 const MAX_BYTES = 1_000_000;
 const TIMEOUT_MS = 10_000;
-// sample mode only: ?sample=many | ?sample=empty previews layouts with other data sets
-const SAMPLE = CONFIG.mode === "sheet" ? "" : ({ many: "sample-many", empty: "sample-empty" }[new URLSearchParams(location.search).get("sample")] || "sample");
+// sample mode only. Default = nothing announced yet (safe to put online before the sheet is linked).
+// ?sample=demo → made-up 3 parties · ?sample=many → made-up 7 parties
+const SAMPLE = CONFIG.mode === "sheet" ? "" : ({ demo: "sample-demo", many: "sample-many" }[new URLSearchParams(location.search).get("sample")] || "sample");
 const KEY = (tab) => `so-election:v${SCHEMA_VERSION}:${CONFIG.mode}${SAMPLE ? `:${SAMPLE}` : ""}:${tab}`;
 
 function sourceURL(tab) {
@@ -46,6 +47,9 @@ function writeCache(tab, rows) {
   try { localStorage.setItem(KEY(tab), JSON.stringify({ t: Date.now(), rows })); } catch { /* storage full/blocked: fine */ }
 }
 
+// Nice-to-have tabs: if one can't load, the page still works without it.
+const OPTIONAL = new Set(["faculties"]);
+
 async function loadTab(tab) {
   const cached = readCache(tab);
   const fresh = cached && Date.now() - cached.t < CONFIG.cacheMinutes * 60_000;
@@ -56,6 +60,7 @@ async function loadTab(tab) {
   } catch (err) {
     console.warn("[ข้อมูล]", err.message);
     if (cached) return { rows: cached.rows, stale: true };
+    if (OPTIONAL.has(tab)) return { rows: [], stale: false };
     throw err;
   }
 }

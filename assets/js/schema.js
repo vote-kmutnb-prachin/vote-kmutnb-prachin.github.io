@@ -44,6 +44,7 @@ export const TABS = {
     ["photo_file", "file", false], ["slogan", "text", false], ["intro", "text", false]],
   schedule: [["order", "int:1-30", true], ["track", "list:tracks", true], ["date", "date", false], ["date_text", "text", false],
     ["title", "text", true], ["detail", "text", false], ["status", "list:statuses", true]],
+  faculties: [["name", "text", true], ["short_name", "text", false]],
   announcements: [["number", "text", true], ["date", "date", false], ["category", "list:categories", true], ["track", "list:tracks", true],
     ["title", "text", true], ["summary", "text", false], ["pdf_url", "link:pdf", false]],
 };

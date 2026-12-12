@@ -33,22 +33,24 @@ POSITIONS = [
     "ประธานฝ่ายกีฬา",
     "กรรมการ",
 ]
-FACULTIES = [
-    "เทคโนโลยีและการจัดการอุตสาหกรรม",
-    "อุตสาหกรรมเกษตร",
-    "บริหารธุรกิจและอุตสาหกรรมบริการ",
+# faculties tab: (full name, short name for filter chips). Order here = chip order on the site.
+FACULTY_ROWS = [
+    ("เทคโนโลยีและการจัดการอุตสาหกรรม", "เทคโนฯ อุตสาหกรรม"),
+    ("อุตสาหกรรมเกษตร", ""),
+    ("บริหารธุรกิจและอุตสาหกรรมบริการ", "บริหารธุรกิจฯ"),
 ]
+FACULTIES = [f for f, _ in FACULTY_ROWS]
 PLATFORMS = ["Facebook", "Instagram", "TikTok", "LINE OpenChat", "YouTube"]
 TRACKS = ["ทั้งสองแบบ", "คณะกรรมการบริหาร", "สภานักศึกษา"]
 STATUSES = ["เสร็จแล้ว", "ตอนนี้", "รอประกาศ"]
 CATEGORIES = ["การรับสมัคร", "รายชื่อผู้สมัคร", "วันเลือกตั้ง", "อื่น ๆ"]
 YESNO = ["แสดง", "ซ่อน"]
-LISTS = {"positions": POSITIONS, "faculties": FACULTIES, "platforms": PLATFORMS, "tracks": TRACKS,
+LISTS = {"positions": POSITIONS, "platforms": PLATFORMS, "tracks": TRACKS,
          "statuses": STATUSES, "categories": CATEGORIES, "visibility": YESNO}
 
 # ---------------------------------------------------------------- schema
 # (key, Thai label shown as the cell note, width, rule)
-# rule: req = must not be blank; list:<name>; int:a-b; date; url; hex; file; party_fk; unique
+# rule: req = must not be blank; list:<name>; int:a-b; date; url; hex; file; party_fk; faculty_fk; unique
 SCHEMA = {
     "settings": [
         ("key", "ชื่อค่า (ห้ามแก้คอลัมน์นี้)", 26, "req"),
@@ -71,7 +73,7 @@ SCHEMA = {
         ("order", "ลำดับในพรรค 1–15 (1 = รองนายกฯ)", 8, "int:1-15,req"),
         ("position", "ตำแหน่ง (เลือกจากรายการ)", 40, "list:positions,req"),
         ("name", "ชื่อ-นามสกุล (ไม่ต้องมีคำนำหน้า)", 24, "req"),
-        ("faculty", "คณะ (เลือกจากรายการ)", 32, "list:faculties,req"),
+        ("faculty", "คณะ (เลือกจากรายการ — แก้รายการได้ที่แท็บ faculties)", 32, "faculty_fk,req"),
         ("year", "ชั้นปี 1–8", 8, "int:1-8,req"),
         ("photo_file", "ชื่อไฟล์รูปใน assets/img/candidates เช่น p1-01.webp (เว้นว่าง = รูปสำรอง)", 18, "file"),
         ("intro", "แนะนำตัวสั้น ๆ", 40, ""),
@@ -91,7 +93,7 @@ SCHEMA = {
     "council": [
         ("number", "หมายเลขผู้สมัครสภา 1–60 ห้ามซ้ำ", 10, "int:1-60,unique,req"),
         ("name", "ชื่อ-นามสกุล", 24, "req"),
-        ("faculty", "คณะ (เลือกจากรายการ)", 32, "list:faculties,req"),
+        ("faculty", "คณะ (เลือกจากรายการ — แก้รายการได้ที่แท็บ faculties)", 32, "faculty_fk,req"),
         ("year", "ชั้นปี 1–8", 8, "int:1-8,req"),
         ("photo_file", "ชื่อไฟล์รูป เช่น c-01.webp (เว้นว่าง = รูปสำรอง)", 16, "file"),
         ("slogan", "คำขวัญสั้น ๆ", 34, ""),
@@ -114,6 +116,10 @@ SCHEMA = {
         ("title", "หัวข้อประกาศ", 50, "req"),
         ("summary", "สรุปสั้น ๆ", 50, ""),
         ("pdf_url", "ลิงก์ไฟล์ประกาศ https:// (Google Drive ที่แชร์แบบดูได้ หรือเว็บมหาวิทยาลัย)", 40, "url"),
+    ],
+    "faculties": [
+        ("name", "ชื่อคณะเต็ม (ไม่ต้องมีคำว่า คณะ) ห้ามซ้ำ — ใช้เป็นตัวเลือกในช่องคณะของแท็บอื่น", 40, "unique,req"),
+        ("short_name", "ชื่อย่อบนปุ่มกรองหน้ารายชื่อ (เว้นว่าง = ใช้ชื่อเต็ม)", 24, ""),
     ],
 }
 
@@ -208,6 +214,7 @@ def rows():
     out["council"] = [[i + 1, n, FACULTIES[f], y, "", COUNCIL_SLOGANS[i % 7], ""] for i, (n, f, y) in enumerate(COUNCIL)]
     out["schedule"] = [list(s) for s in SCHEDULE]
     out["announcements"] = [list(a) for a in ANNOUNCEMENTS]
+    out["faculties"] = [list(f) for f in FACULTY_ROWS]
     return out
 
 
@@ -231,6 +238,9 @@ def add_dv(ws, col, rule, ncols):
             lc = get_column_letter(list(LISTS).index(name) + 1)
             dv = DataValidation(type="list", formula1=f"lists!${lc}$2:${lc}${len(LISTS[name]) + 1}", allow_blank=True)
             dv.error = "เลือกจากรายการเท่านั้น"
+        elif r == "faculty_fk":
+            dv = DataValidation(type="list", formula1="faculties!$A$2:$A$40", allow_blank=True)
+            dv.error = "เลือกคณะจากรายการ (เพิ่มคณะได้ที่แท็บ faculties)"
         elif r.startswith("int:"):
             a, b = r[4:].split("-")
             dv = DataValidation(type="whole", operator="between", formula1=a, formula2=b, allow_blank=True)
@@ -286,7 +296,8 @@ def build_xlsx(data, path):
         "council — ผู้สมัครสมาชิกสภานักศึกษา",
         "schedule — กำหนดการ (status: เสร็จแล้ว / ตอนนี้ / รอประกาศ)",
         "announcements — ประกาศ กกต.",
-        "lists — ตัวเลือกของ dropdown (เพิ่มคณะ/ตำแหน่งได้ที่นี่)",
+        "faculties — รายชื่อคณะ + ชื่อย่อที่ใช้บนปุ่มกรอง (เพิ่มคณะได้ที่นี่ ลำดับแถว = ลำดับปุ่มบนเว็บ)",
+        "lists — ตัวเลือกของ dropdown อื่น ๆ (เพิ่มตำแหน่งได้ที่นี่)",
         "_private — ข้อมูลส่วนตัว ไม่ส่งไปเว็บ",
         "",
         "รูปผู้สมัคร: ส่งไฟล์ให้ผู้ดูแลเว็บใส่ใน assets/img/candidates แล้วพิมพ์ชื่อไฟล์ในช่อง photo_file",
@@ -392,11 +403,13 @@ def rows_empty():
 
 
 if __name__ == "__main__":
+    # data/sample = what the site shows before the sheet is connected: nothing announced yet,
+    # so made-up parties can never go live by accident. Demo sets are opt-in via ?sample=.
+    build_csv(rows_empty(), ROOT / "data" / "sample")
     build_csv(rows_many(), ROOT / "data" / "sample-many")
-    build_csv(rows_empty(), ROOT / "data" / "sample-empty")
     data = rows()
     out = ROOT / "template" / "so-election-template.xlsx"
     build_xlsx(data, out)
-    build_csv(data, ROOT / "data" / "sample")
+    build_csv(data, ROOT / "data" / "sample-demo")
     print("template:", out)
     print("sample csv:", ROOT / "data" / "sample")

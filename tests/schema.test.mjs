@@ -69,3 +69,9 @@ test("settings: form links must be google forms", () => {
   assert.equal(s.exec_form_url, "https://forms.gle/abc");
   assert.equal(s.council_form_url, "");
 });
+
+test("faculties: name required, short name optional", () => {
+  const { rows } = validateTab("faculties", parseCSV("name,short_name\nอุตสาหกรรมเกษตร,\nบริหารธุรกิจและอุตสาหกรรมบริการ,บริหารธุรกิจฯ\n,ลอย\n"));
+  assert.equal(rows.length, 2);
+  assert.equal(rows[1].short_name, "บริหารธุรกิจฯ");
+});

@@ -32,7 +32,7 @@
 ## ขั้นที่ 2 — สร้างไฟล์เผยแพร่ (ทำครั้งเดียว)
 
 1. สร้าง Google ชีตใหม่อีกไฟล์ ตั้งชื่อเช่น `SO 2570 – เผยแพร่` และตั้ง Locale = ประเทศไทย เหมือนกัน
-2. สร้างแท็บ **8 แท็บ** ชื่อตรงตามนี้: `settings` `parties` `members` `policies` `channels` `council` `schedule` `announcements`
+2. สร้างแท็บ **9 แท็บ** ชื่อตรงตามนี้: `settings` `parties` `members` `policies` `channels` `council` `schedule` `announcements` `faculties`
    (ไม่ต้องมี `lists` `README` `_private`)
 3. ในเซลล์ **A1** ของแต่ละแท็บ วางสูตร — แทน `URL_ไฟล์หลัก` ด้วยลิงก์ของไฟล์หลัก
 
@@ -46,6 +46,7 @@
    | council | `=IMPORTRANGE("URL_ไฟล์หลัก","council!A1:G")` |
    | schedule | `=IMPORTRANGE("URL_ไฟล์หลัก","schedule!A1:G")` |
    | announcements | `=IMPORTRANGE("URL_ไฟล์หลัก","announcements!A1:G")` |
+   | faculties | `=IMPORTRANGE("URL_ไฟล์หลัก","faculties!A1:B")` |
 
    ครั้งแรกจะขึ้น `#REF!` → เอาเมาส์ชี้แล้วกด **อนุญาตให้เข้าถึง** (ทำแท็บเดียวพอ)
 
@@ -76,6 +77,8 @@ mode: "sheet",
 publishId: "2PACX-1vXXXXXXXX",
 gids: { settings: "0", parties: "123456789", members: "...", ... },
 ```
+
+ถ้ายังไม่ได้ใส่ gid ของ `faculties` เว็บยังใช้งานได้ แค่ปุ่มกรองคณะจะแสดงชื่อเต็ม
 
 ทดสอบ: เปิดเว็บ ถ้าขึ้นแถบเหลือง "กำลังแสดงข้อมูลชุดล่าสุด…" หรือหน้า "โหลดข้อมูลไม่สำเร็จ"
 ให้เปิด Console (F12) ดูข้อความ `[ข้อมูล]` จะบอกแท็บ/แถวที่มีปัญหา
@@ -133,7 +136,9 @@ npm install            # Tailwind CLI + ฟอนต์ (ครั้งแร�
 npm run build          # คัดลอกฟอนต์ + สร้าง assets/css/site.css (commit ไฟล์นี้ด้วย)
 npm run watch:css      # ระหว่างแก้หน้าเว็บ
 npm test               # ทดสอบการกรองข้อมูล (ลิงก์ ไฟล์ สี วันที่ CSV)
-npm run template       # สร้าง template/*.xlsx + data/sample/*.csv ใหม่จาก tools/make_template.py
+npm run template       # สร้าง template/*.xlsx + data/sample*/ ใหม่จาก tools/make_template.py
+# ข้อมูลตอนยังไม่ต่อชีท (mode: "sample"): data/sample = ยังไม่ประกาศรายชื่อ (ขึ้นเว็บได้ปลอดภัย)
+#   ?sample=demo → ข้อมูลสมมติ 3 พรรค   ?sample=many → ข้อมูลสมมติ 7 พรรค (ไว้ดูเลย์เอาต์)
 python -m http.server 5190   # เปิดดูที่ http://localhost:5190
 ```
 

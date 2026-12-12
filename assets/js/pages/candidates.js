@@ -1,9 +1,10 @@
 import { boot, h, subnav, pageHero, steps, avatar, openPeople, emptyState, MAIN, JAZZ } from "../ui.js";
-import { facShort, personFromCouncil, intParam, no2 } from "./common.js";
+import { facultyInfo, personFromCouncil, intParam, no2 } from "./common.js";
 
-boot({ tabs: ["council", "schedule"], active: "council" }, (data, main) => {
+boot({ tabs: ["council", "schedule", "faculties"], active: "council" }, (data, main) => {
   const list = [...data.council].sort((a, b) => a.number - b.number);
-  const facs = [...new Set(list.map((c) => c.faculty))];
+  const fac = facultyInfo(data);
+  const facs = fac.sort(new Set(list.map((c) => c.faculty)));
   let current = intParam("fac");
   if (current !== null && !facs[current]) current = null;
 
@@ -24,7 +25,7 @@ boot({ tabs: ["council", "schedule"], active: "council" }, (data, main) => {
   const draw = () => {
     chips.replaceChildren(...[null, ...facs.map((_, i) => i)].map((i) => {
       const on = i === current;
-      const label = i === null ? `ทั้งหมด ${list.length}` : `${facShort(facs[i])} ${list.filter((c) => c.faculty === facs[i]).length}`;
+      const label = i === null ? `ทั้งหมด ${list.length}` : `${fac.short(facs[i])} ${list.filter((c) => c.faculty === facs[i]).length}`;
       return h("button", { type: "button", "aria-pressed": String(on), text: label,
         class: `rounded-full px-4 py-2 text-sm font-medium transition ${on ? "bg-ink text-white" : "border border-[#e6e6e6] bg-white text-ink hover:border-[#bbb]"}`,
         on: { click: () => { current = i; history.replaceState(null, "", i === null ? "candidates.html" : `candidates.html?fac=${i}`); draw(); } } });

@@ -1,9 +1,14 @@
 // Data helpers shared by the page modules.
-export const FAC_SHORT = {
-  "เทคโนโลยีและการจัดการอุตสาหกรรม": "เทคโนฯ อุตสาหกรรม",
-  "บริหารธุรกิจและอุตสาหกรรมบริการ": "บริหารธุรกิจฯ",
-};
-export const facShort = (f) => FAC_SHORT[f] || f;
+// Short names and order come from the faculties tab; unknown faculties keep their full name.
+export function facultyInfo(data) {
+  const rows = data.faculties || [];
+  const short = new Map(rows.map((r) => [r.name, r.short_name || r.name]));
+  const rank = new Map(rows.map((r, i) => [r.name, i]));
+  return {
+    short: (f) => short.get(f) || f,
+    sort: (list) => [...list].sort((a, b) => (rank.get(a) ?? 99) - (rank.get(b) ?? 99)),
+  };
+}
 export const no2 = (n) => String(n).padStart(2, "0");
 
 export function visibleParties(data) {
