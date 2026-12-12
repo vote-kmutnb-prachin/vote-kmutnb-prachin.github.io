@@ -30,7 +30,7 @@ test("channels: a bad url drops the row", () => {
   const t = [["party_id", "platform", "label", "url"], ["1", "Facebook", "ok", "https://facebook.com/a"], ["1", "TikTok", "bad", "https://tiktok.com.evil.io/"]];
   const { rows, problems } = validateTab("channels", t);
   assert.equal(rows.length, 1);
-  assert.equal(problems.length, 2);
+  assert.deepEqual(problems, ["channels แถว 3: ค่าใน url ไม่ถูกต้อง"]); // once, not again as missing
 });
 
 test("files: no paths or odd names", () => {

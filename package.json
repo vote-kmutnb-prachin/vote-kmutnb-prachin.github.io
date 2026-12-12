@@ -10,7 +10,7 @@
     "watch:css": "tailwindcss -i src/input.css -o assets/css/site.css --watch",
     "template": "python tools/make_template.py",
     "build": "npm run fonts && npm run build:css",
-    "test": "node --test tests/schema.test.mjs tests/receiver.test.mjs tests/server.test.mjs tests/edge.test.mjs",
+    "test": "node --test tests/schema.test.mjs tests/receiver.test.mjs tests/server.test.mjs tests/edge.test.mjs tests/sheet.test.mjs",
     "dev": "node tools/dev-server.mjs . 5190"
   },
   "devDependencies": {

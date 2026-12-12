@@ -142,13 +142,16 @@ export function validateTab(tab, table) {
   table.slice(1).forEach((cells, n) => {
     if (cells.every((c) => cleanText(c) === "")) return; // blank row
     const row = {};
-    for (const [key, type, required] of cols) {
+    const bad = new Set();
+    for (const [key, type] of cols) {
       const v = check(type, cells[index[key]], row);
-      if (v === null) { problems.push(`${tab} แถว ${n + 2}: ค่าใน ${key} ไม่ถูกต้อง`); row[key] = ""; continue; }
+      if (v === null) { problems.push(`${tab} แถว ${n + 2}: ค่าใน ${key} ไม่ถูกต้อง`); bad.add(key); row[key] = ""; continue; }
       row[key] = v;
     }
-    const missing = cols.filter(([k, , req]) => req && row[k] === "").map(([k]) => k);
+    // a wrong value is reported once, not again as missing; a row without a required value is left out
+    const missing = cols.filter(([k, , req]) => req && row[k] === "" && !bad.has(k)).map(([k]) => k);
     if (missing.length) { problems.push(`${tab} แถว ${n + 2}: ขาด ${missing.join(", ")} — ข้ามแถวนี้`); return; }
+    if (cols.some(([k, , req]) => req && bad.has(k))) return;
     out.push(row);
   });
   return { rows: out, problems };

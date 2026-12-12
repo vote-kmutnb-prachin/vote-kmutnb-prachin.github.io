@@ -1,23 +1,23 @@
 key,value,note
-schema_version,1,เวอร์ชันโครงสร้างข้อมูล — ห้ามแก้
-site_title,เลือกตั้งนักศึกษา 2570,ชื่อเว็บบนแถบด้านบน
-org_name,กกต. มจพ. วิทยาเขตปราจีนบุรี,บรรทัดเล็กใต้ชื่อเว็บ
+site_title,เลือกตั้งนักศึกษา 2570,ชื่อเว็บ — แสดงบนแถบด้านบนของทุกหน้า
+org_name,กกต. มจพ. วิทยาเขตปราจีนบุรี,ชื่อหน่วยงาน — บรรทัดเล็กใต้ชื่อเว็บ
 academic_year,2570,ปีการศึกษา
-election_date,,วันเลือกตั้ง (เว้นว่าง = รอประกาศ)
-election_time,,เวลาลงคะแนน เช่น 08:30–16:30 น.
-election_place,,สถานที่ / วิธีลงคะแนน
-debate_date,,วันดีเบตผู้สมัครรองนายกองค์การ (เว้นว่าง = รอประกาศ)
-debate_place,,สถานที่ดีเบต
-apply_open,2026-12-11,วันเปิดรับสมัคร (ปี ค.ศ. รูปแบบ ปปปป-ดด-วว)
-apply_close,,วันปิดรับสมัคร
-apply_status,เปิดรับสมัคร,ข้อความบนปุ่มมุมขวาบน: เปิดรับสมัคร / ปิดรับสมัครแล้ว / (เว้นว่าง = ซ่อนปุ่ม)
-exec_form_url,https://docs.google.com/forms/d/e/1FAIpQLSde1dxpXXi-lr5TKZUOTDiZMLN8NJWdDUtma4mVqEaXHq3yQQ/viewform,ลิงก์ฟอร์มสมัครแบบพรรค (https://forms.gle/... หรือ docs.google.com/forms/...)
-council_form_url,https://docs.google.com/forms/d/e/1FAIpQLSe3izp95nZ5yVnJXCki5-4myMk0B0Zrm_I36esKNXuamAvI0Q/viewform,ลิงก์ฟอร์มสมัครสภานักศึกษา
+notice,,ข้อความแจ้งเตือนด่วน — ขึ้นเป็นแถบบนสุดของทุกหน้า · เว้นว่าง = ไม่แสดง
+apply_status,เปิดรับสมัคร,สถานะรับสมัคร — ข้อความบนปุ่มมุมขวาบน · เว้นว่าง = ซ่อนปุ่ม
+apply_open,2026-12-11,วันเปิดรับสมัคร — ดับเบิลคลิกเพื่อเลือกจากปฏิทิน
+apply_close,,วันปิดรับสมัคร — เว้นว่าง = ยังไม่กำหนด
+exec_form_url,https://docs.google.com/forms/d/e/1FAIpQLSde1dxpXXi-lr5TKZUOTDiZMLN8NJWdDUtma4mVqEaXHq3yQQ/viewform,ลิงก์ฟอร์มสมัครแบบพรรค — ลิงก์ Google Form (forms.gle/… หรือ docs.google.com/forms/…)
+council_form_url,https://docs.google.com/forms/d/e/1FAIpQLSe3izp95nZ5yVnJXCki5-4myMk0B0Zrm_I36esKNXuamAvI0Q/viewform,ลิงก์ฟอร์มสมัครสภานักศึกษา — ลิงก์ Google Form
 verify_place,กลุ่มงานกิจการนักศึกษา ชั้น 1 อาคารบริหาร,ที่ยืนยันตัวตนผู้สมัคร
 verify_time,16:00–20:00 น.,เวลายืนยันตัวตน
 verify_note,ภายใน 5 วันทำการหลังสมัคร,หมายเหตุการยืนยันตัวตน
-ect_facebook_url,https://www.facebook.com/sc.kmutnb.prachinburi,เพจ Facebook ที่ลงประกาศเลือกตั้ง
-ect_facebook_label,สภานักศึกษา มจพ.ปราจีนบุรี,ชื่อที่แสดง
-ect_instagram_url,https://www.instagram.com/sc.kmutnb.prachinburi/,Instagram ที่ลงประกาศเลือกตั้ง
-ect_instagram_label,@sc.kmutnb.prachinburi,ชื่อที่แสดง
-notice,,ข้อความแจ้งเตือนด่วนบนสุดของทุกหน้า (เว้นว่าง = ไม่แสดง)
+debate_date,,วันดีเบต — ดีเบตผู้สมัครรองนายกองค์การ · เว้นว่าง = รอประกาศ
+debate_place,,สถานที่ดีเบต
+election_date,,วันเลือกตั้ง — เว้นว่าง = รอประกาศ
+election_time,,เวลาลงคะแนน — เช่น 08:30–16:30 น.
+election_place,,สถานที่ / วิธีลงคะแนน
+ect_facebook_url,https://www.facebook.com/sc.kmutnb.prachinburi,ลิงก์ Facebook — เพจที่ลงประกาศเลือกตั้ง
+ect_facebook_label,สภานักศึกษา มจพ.ปราจีนบุรี,ชื่อเพจ Facebook — ชื่อที่แสดงบนเว็บ
+ect_instagram_url,https://www.instagram.com/sc.kmutnb.prachinburi/,ลิงก์ Instagram
+ect_instagram_label,@sc.kmutnb.prachinburi,ชื่อ Instagram — ชื่อที่แสดงบนเว็บ
+schema_version,1,เวอร์ชันโครงสร้างข้อมูล — เว็บใช้ตรวจว่าไฟล์นี้ตรงรุ่นกับเว็บ
