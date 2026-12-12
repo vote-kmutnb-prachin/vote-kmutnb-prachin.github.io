@@ -4,9 +4,11 @@ node_modules/
 Thumbs.db
 ~$*.xlsx
 .env*
+!.env.example
 
 # publish receiver output (local dev)
 data/live
 data/releases/
 data/photos/
 .env
+_site/

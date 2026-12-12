@@ -10,7 +10,7 @@ export const JAZZ = ["#ae1212", "#c9261a", "#e2451f", "#f36d2a", "#ffa14a"];
 /* ───────────────────────────── DOM builder ───────────────────────────── */
 const SAFE_ATTRS = new Set(["class", "id", "type", "role", "title", "alt", "loading", "decoding", "width", "height",
   "aria-label", "aria-current", "aria-hidden", "aria-expanded", "aria-controls", "aria-live", "aria-pressed", "aria-busy",
-  "tabindex", "data-i", "data-fac", "rel", "target", "for", "name", "value", "datetime", "hidden"]);
+  "tabindex", "data-i", "data-fac", "rel", "target", "for", "name", "value", "datetime", "hidden", "crossorigin", "referrerpolicy"]);
 
 export function h(tag, props = {}, ...kids) {
   const el = document.createElement(tag);
@@ -131,8 +131,9 @@ export function avatar(person, color = MAIN, cls = "size-16", folder = "candidat
   const fallback = () => wrap.replaceChildren(h("span", { class: "font-head text-[42cqw] font-semibold leading-none", "aria-hidden": "true",
     text: initial(person.name) }));
   if (person.photo_file) {
+    // crossorigin: the data server only answers requests that carry our site's Origin header
     const img = h("img", { src: photoURL(person.photo_file), alt: "", loading: "lazy", decoding: "async",
-      class: "size-full object-cover grayscale" });
+      crossorigin: "anonymous", referrerpolicy: "no-referrer", class: "size-full object-cover grayscale" });
     img.addEventListener("error", fallback, { once: true });
     wrap.append(img);
   } else fallback();

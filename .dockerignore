@@ -1,0 +1,7 @@
+# allowlist: everything is excluded except what the data server needs
+*
+!server/receiver.mjs
+!server/read.mjs
+!server/photo.mjs
+!assets/js/schema.js
+!data/sample
