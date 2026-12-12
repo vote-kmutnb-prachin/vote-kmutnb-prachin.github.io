@@ -1,9 +1,11 @@
-// Publish receiver: the "เผยแพร่ขึ้นเว็บ" button in the master Google Sheet POSTs here.
+// Data server for the election website (the site itself is static, on GitHub Pages).
 //
-//   POST /api/publish   body = JSON { schema_version, tabs: { <tab>: string[][] }, photos: { <name>: base64 } }
+//   POST /api/publish   the "เผยแพร่ขึ้นเว็บ" button in the master Google Sheet
+//                       body = JSON { schema_version, tabs: { <tab>: string[][] }, photos: { <name>: base64 } }
 //                       X-SO-Timestamp: unix seconds
 //                       X-SO-Signature: hex HMAC-SHA256(PUBLISH_SECRET, `${timestamp}.${body}`)
-//   GET  /api/health
+//   GET  /live/manifest.json, /releases/<id>/<tab>.csv, /photos/<file>   read side — see read.mjs
+//   GET  /api/health    Docker healthcheck only (answers from inside the container, 404 elsewhere)
 //
 // Nothing goes live unless every check passes: signature, freshness, no replay, every tab and
 // row valid (same rules the website uses), every referenced photo present and a real JPEG/PNG.
@@ -18,17 +20,20 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { SCHEMA_VERSION, TABS, validateTab, settingsMap } from "../assets/js/schema.js";
 import { cleanPhoto } from "./photo.mjs";
+import { handleRead, matchRead, parseOrigin, sendJSON } from "./read.mjs";
 
 const OPTIONAL_TABS = new Set(["faculties"]);
 const PHOTO_COLS = { members: "photo_file", council: "photo_file", parties: "logo_file" };
 const MAX_BODY = 30 * 1024 * 1024;
 const MAX_SKEW_S = 300;
 const KEEP_RELEASES = 20;
+const FAIL_LIMIT = 10;              // refused publish attempts per address …
+const FAIL_WINDOW_MS = 10 * 60_000; // … per 10 minutes, then 429 until the window ends
 
 export function config(env = process.env) {
   const secret = env.PUBLISH_SECRET || "";
   if (secret.length < 32) throw new Error("PUBLISH_SECRET must be at least 32 characters");
-  return { secret, dataDir: path.resolve(env.DATA_DIR || "./data-live"), port: Number(env.PORT || 8080),
+  return { secret, allowedOrigin: parseOrigin(env.ALLOWED_ORIGIN), dataDir: path.resolve(env.DATA_DIR || "./data-live"), port: Number(env.PORT || 8088),
     seedDir: path.resolve(env.SEED_DIR || fileURLToPath(new URL("../data/sample", import.meta.url))) };
 }
 
@@ -178,18 +183,49 @@ export async function rollback(dataDir) {
 }
 
 /* ───────── http ───────── */
+const LOOPBACK = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
+// Behind Cloudflare Tunnel the real client address is CF-Connecting-IP (set by Cloudflare, which
+// overwrites any value the client sends). The port is bound to 127.0.0.1, so only the tunnel reaches us.
+const clientIp = (req) => String(req.headers["cf-connecting-ip"] || req.socket.remoteAddress || "?");
+
 export function createServer(cfg) {
+  if (!cfg.allowedOrigin) throw new Error("allowedOrigin is required");
   let busy = false;
-  const send = (res, code, obj) => {
-    res.writeHead(code, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" });
-    res.end(JSON.stringify(obj));
+  const fails = new Map(); // ip → { n, until }
+  const blocked = (ip) => {
+    const f = fails.get(ip);
+    if (f && f.until < Date.now()) { fails.delete(ip); return false; }
+    return Boolean(f && f.n >= FAIL_LIMIT);
   };
-  return http.createServer(async (req, res) => {
-    const url = new URL(req.url, "http://x");
-    if (req.method === "GET" && url.pathname === "/api/health") return send(res, 200, { ok: true });
-    if (url.pathname !== "/api/publish") return send(res, 404, { ok: false });
-    if (req.method !== "POST") return send(res, 405, { ok: false });
+  const failed = (ip) => {
+    if (fails.size > 5000) for (const [k, f] of fails) if (f.until < Date.now()) fails.delete(k);
+    const f = fails.get(ip) || { n: 0, until: Date.now() + FAIL_WINDOW_MS };
+    f.n += 1;
+    fails.set(ip, f);
+  };
+  const send = sendJSON;
+
+  const server = http.createServer(async (req, res) => {
+    const url = req.url || "";
+
+    // Docker healthcheck: only from inside the container, never through the tunnel.
+    if (url === "/api/health") {
+      const inside = req.method === "GET" && LOOPBACK.has(req.socket.remoteAddress) && !req.headers["cf-connecting-ip"];
+      return inside ? send(res, 200, { ok: true }) : send(res, 404, { ok: false });
+    }
+
+    const route = matchRead(url);
+    if (route) return handleRead(req, res, route, cfg);
+    if (url !== "/api/publish") return send(res, 404, { ok: false });
+
+    // ── publish: server-to-server only (Apps Script). Browsers never call this, so no CORS headers,
+    //    and any request that carries browser fetch headers is refused outright.
+    if (req.method !== "POST") return send(res, 405, { ok: false }, { allow: "POST" });
+    if (req.headers.origin || req.headers["sec-fetch-site"]) return send(res, 403, { ok: false, error: "forbidden" });
+    const ip = clientIp(req);
+    if (blocked(ip)) { req.resume(); return send(res, 429, { ok: false, error: "too many failed attempts" }, { "retry-after": "600" }); }
     if (!/^application\/json\b/i.test(req.headers["content-type"] || "")) return send(res, 415, { ok: false, error: "json only" });
+    if (Number(req.headers["content-length"] || 0) > MAX_BODY) { req.resume(); return send(res, 413, { ok: false, error: "too large" }); }
 
     const chunks = [];
     let size = 0;
@@ -204,7 +240,7 @@ export function createServer(cfg) {
 
     const ts = req.headers["x-so-timestamp"], sig = req.headers["x-so-signature"];
     const bad = verify(cfg.secret, ts, sig, body);
-    if (bad) { console.warn(`[publish] rejected: ${bad} from ${req.socket.remoteAddress}`); return send(res, 401, { ok: false, error: "unauthorized" }); }
+    if (bad) { failed(ip); console.warn(`[publish] rejected: ${bad} from ${ip}`); return send(res, 401, { ok: false, error: "unauthorized" }); }
     if (replayed(sig)) return send(res, 409, { ok: false, error: "already received" });
     if (busy) return send(res, 429, { ok: false, error: "กำลังเผยแพร่อีกรอบอยู่ ลองใหม่อีกสักครู่" });
 
@@ -221,6 +257,12 @@ export function createServer(cfg) {
       send(res, 500, { ok: false, problems: ["เซิร์ฟเวอร์ผิดพลาด ข้อมูลบนเว็บยังเป็นชุดเดิม"] });
     } finally { busy = false; }
   });
+  // slow-client limits (OWASP: unrestricted resource consumption)
+  server.headersTimeout = 15_000;
+  server.requestTimeout = 120_000;
+  server.keepAliveTimeout = 5_000;
+  server.maxRequestsPerSocket = 1000;
+  return server;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -230,6 +272,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   } else {
     ensureInitial(cfg.dataDir, cfg.seedDir)
       .then((made) => { if (made) console.log("[publish] no data yet — showing the empty state"); })
-      .then(() => createServer(cfg).listen(cfg.port, () => console.log(`[publish] listening on :${cfg.port}, data ${cfg.dataDir}`)));
+      .then(() => createServer(cfg).listen(cfg.port, () =>
+        console.log(`[data] listening on :${cfg.port}, data ${cfg.dataDir}, website ${cfg.allowedOrigin}`)));
   }
 }

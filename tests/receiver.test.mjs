@@ -16,7 +16,7 @@ let dir, server, base;
 before(async () => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "so-pub-"));
   await ensureInitial(dir, new URL("data/sample", root).pathname.replace(/^\/(\w:)/, "$1"));
-  server = createServer({ secret: SECRET, dataDir: dir });
+  server = createServer({ secret: SECRET, dataDir: dir, allowedOrigin: "https://so.example.test" });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   base = `http://127.0.0.1:${server.address().port}`;
 });
