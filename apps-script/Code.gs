@@ -6,12 +6,12 @@
  * และคอลัมน์ note ใน settings ไม่ถูกส่งออก
  *
  * Script Properties (การตั้งค่าโปรเจกต์ > คุณสมบัติของสคริปต์):
- *   PUBLISH_URL      https://<โดเมนเว็บ>/api/publish
+ *   PUBLISH_URL      https://data.<โดเมน>/api/publish   (เซิร์ฟเวอร์ข้อมูล ไม่ใช่ที่อยู่หน้าเว็บ)
  *   PUBLISH_SECRET   คีย์ลับ (อย่างน้อย 32 ตัวอักษร) ต้องตรงกับไฟล์ .env บนเซิร์ฟเวอร์
  *   PHOTO_FOLDER_ID  ID ของโฟลเดอร์ Drive ที่เก็บรูปผู้สมัคร (ส่วนท้ายของลิงก์โฟลเดอร์)
  */
 
-// Keep in sync with assets/js/schema.js (tests/apps-script.test.mjs checks this).
+// Keep in sync with assets/js/schema.js (tests/receiver.test.mjs checks this).
 var PUBLIC = {
   settings: ["key", "value"],
   parties: ["party_id", "number", "name", "short_name", "slogan", "color", "logo_file", "about", "visible"],

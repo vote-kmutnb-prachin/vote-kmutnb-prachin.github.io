@@ -1,6 +1,6 @@
 # Test, build and publish the site to GitHub Pages.
-# Only the files the site needs are uploaded — template/, tools/, tests/, src/ and
-# the demo data sets never go online.
+# Only the files the site needs are uploaded — template/, tools/, tests/, src/, server/ and
+# the demo data sets never go online. The data itself comes from our data server (DATA_BASE).
 name: Deploy to GitHub Pages
 
 on:
@@ -27,7 +27,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
 
       - name: Install (exact versions from package-lock.json, no install scripts)
@@ -39,15 +39,12 @@ jobs:
       - name: Build CSS and fonts
         run: npm run build
 
-      - name: Collect site files
-        run: |
-          mkdir -p _site/data
-          cp *.html .nojekyll _site/
-          cp -r assets _site/
-          cp -r data/sample _site/data/
-          # nothing outside the allowlist above, and no stray secrets/office files
-          find _site -type f \( -name '.env*' -o -name '*.xlsx' -o -name '*.map' \) -print -delete
-          echo "Files: $(find _site -type f | wc -l)"
+      - name: Collect site files (allowlist) and point the site at the data server
+        # Settings → Secrets and variables → Actions → Variables → DATA_BASE
+        #   https://data.<domain>  (or "sample" while the server isn't ready: shows "not announced yet")
+        env:
+          DATA_BASE: ${{ vars.DATA_BASE }}
+        run: node tools/build-site.mjs
 
       - uses: actions/configure-pages@v5
 

@@ -2,8 +2,8 @@
 
 เว็บข้อมูลการเลือกตั้งองค์การนักศึกษา (คณะกรรมการบริหาร + สภานักศึกษา): พรรค ผู้สมัคร นโยบาย ช่องทางหาเสียง กำหนดการ และประกาศ กกต. — ไม่แสดงผลคะแนน
 
-- **Stack:** HTML + JavaScript modules + Tailwind CSS (build ด้วย Tailwind CLI) · ไม่มี server · ขึ้น GitHub Pages
-- **ข้อมูล:** Google Sheet ของ กกต. → ไฟล์เผยแพร่ (IMPORTRANGE เฉพาะคอลัมน์สาธารณะ) → CSV
+- **หน้าเว็บ:** HTML + JavaScript modules + Tailwind CSS (build ด้วย Tailwind CLI) · ขึ้น GitHub Pages
+- **ข้อมูล:** Google Sheet ของ กกต. → ปุ่ม "เผยแพร่ขึ้นเว็บ" (Apps Script, เซ็นด้วยคีย์ลับ) → เซิร์ฟเวอร์ข้อมูล (`server/`, Node ไม่มี dependency, Docker) หลัง Cloudflare Tunnel → หน้าเว็บดึง CSV + รูป
 - **เทมเพลตข้อมูล:** [`template/so-election-template.xlsx`](template/so-election-template.xlsx) — นำเข้า Google Sheets ได้เลย มี dropdown และกฎตรวจข้อมูล
 - **วิธีตั้งค่าทั้งหมด:** [SETUP.md](SETUP.md)
 
@@ -17,5 +17,7 @@ candidates.html   รายชื่อผู้สมัครสภา (กร
 schedule.html     กำหนดการ   (?track=council สำหรับสภา)
 news.html         ประกาศ กกต. (?track=council)
 apply.html        วิธีสมัคร
-assets/js/config.js   ← ที่เดียวที่ต้องแก้ตอนเชื่อม Sheet จริง
+server/               เซิร์ฟเวอร์ข้อมูล (รับการเผยแพร่ + ให้หน้าเว็บอ่าน)  · deploy/ = Docker Compose
+apps-script/          ปุ่มเผยแพร่ในชีท
+tools/build-site.mjs  สร้าง _site/ สำหรับ GitHub Pages (ใส่ที่อยู่เซิร์ฟเวอร์จากตัวแปร DATA_BASE)
 ```
