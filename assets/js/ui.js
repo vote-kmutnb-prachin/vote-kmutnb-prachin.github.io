@@ -171,7 +171,7 @@ function header(settings, active, track) {
   return h("header", { class: "sticky top-0 z-40 bg-main text-white shadow-[0_1px_0_rgba(0,0,0,.08)]" },
     h("div", { class: "mx-auto flex h-16 max-w-[1240px] items-center gap-4 px-5 md:h-[72px] md:px-8" },
       h("a", { href: "index.html", class: "flex min-w-0 items-center gap-3" },
-        h("img", { src: "assets/img/so-logo.jpg", alt: "ตราองค์การนักศึกษา", width: "44", height: "44", class: "size-10 rounded-full bg-white object-contain p-0.5 md:size-11" }),
+        logos("size-9 md:size-11"),
         h("span", { class: "min-w-0 leading-tight" },
           h("span", { class: "block truncate font-head text-lg font-semibold md:text-xl", text: settings.site_title || "เลือกตั้ง SO" }),
           h("span", { class: "block truncate text-xs text-white/80", text: settings.org_name || "" }))),
@@ -180,11 +180,21 @@ function header(settings, active, track) {
     panel);
 }
 
+// SO + student council marks, side by side (same height, both round)
+function logos(size) {
+  const img = (src, alt, cls) => h("img", { src, alt, width: "64", height: "64", decoding: "async", class: `${size} shrink-0 rounded-full ${cls}` });
+  return h("span", { class: "flex shrink-0 items-center gap-1.5" },
+    img("assets/img/so-logo.webp", "ตราองค์การนักศึกษา", "bg-white object-contain p-0.5"),
+    img("assets/img/council-logo.webp", "ตราสภานักศึกษา", "object-cover ring-1 ring-white/40"));
+}
+
 function footer() {
   return h("footer", { class: "mt-20 bg-[#171717] text-white" },
-    h("div", { class: "mx-auto max-w-[1240px] px-5 py-10 md:px-8" },
-      h("p", { class: "font-medium", text: "คณะกรรมการการเลือกตั้ง (กกต.) องค์การนักศึกษา มจพ. วิทยาเขตปราจีนบุรี" }),
-      h("p", { class: "mt-1 text-sm text-white/60", text: "ข้อมูลอัปเดตโดย กกต. · ไม่แสดงผลคะแนน" })));
+    h("div", { class: "mx-auto flex max-w-[1240px] flex-col gap-5 px-5 py-10 sm:flex-row sm:items-center md:px-8" },
+      logos("size-14"),
+      h("div", {},
+        h("p", { class: "font-medium", text: "คณะกรรมการการเลือกตั้ง (กกต.) องค์การนักศึกษา มจพ. วิทยาเขตปราจีนบุรี" }),
+        h("p", { class: "mt-1 text-sm text-white/60", text: "ข้อมูลอัปเดตโดย กกต. · ไม่แสดงผลคะแนน" }))));
 }
 
 // Exec / council switch + underline tabs (same pattern as the Figma design)
