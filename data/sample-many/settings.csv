@@ -1,7 +1,7 @@
 key,value,note
 schema_version,1,เวอร์ชันโครงสร้างข้อมูล — ห้ามแก้
-site_title,เลือกตั้ง SO 2570,ชื่อเว็บบนแถบด้านบน
-org_name,มจพ. วิทยาเขตปราจีนบุรี,บรรทัดเล็กใต้ชื่อเว็บ
+site_title,เลือกตั้งนักศึกษา 2570,ชื่อเว็บบนแถบด้านบน
+org_name,กกต. มจพ. วิทยาเขตปราจีนบุรี,บรรทัดเล็กใต้ชื่อเว็บ
 academic_year,2570,ปีการศึกษา
 election_date,,วันเลือกตั้ง (เว้นว่าง = รอประกาศ)
 election_time,,เวลาลงคะแนน เช่น 08:30–16:30 น.
@@ -16,8 +16,8 @@ council_form_url,https://docs.google.com/forms/d/e/1FAIpQLSe3izp95nZ5yVnJXCki5-4
 verify_place,กลุ่มงานกิจการนักศึกษา ชั้น 1 อาคารบริหาร,ที่ยืนยันตัวตนผู้สมัคร
 verify_time,16:00–20:00 น.,เวลายืนยันตัวตน
 verify_note,ภายใน 5 วันทำการหลังสมัคร,หมายเหตุการยืนยันตัวตน
-ect_facebook_url,https://www.facebook.com/,Facebook Page กกต.
-ect_facebook_label,Facebook Page กกต.,ชื่อที่แสดง
-ect_instagram_url,https://www.instagram.com/,Instagram กกต.
-ect_instagram_label,Instagram กกต.,ชื่อที่แสดง
+ect_facebook_url,https://www.facebook.com/sc.kmutnb.prachinburi,เพจ Facebook ที่ลงประกาศเลือกตั้ง
+ect_facebook_label,สภานักศึกษา มจพ.ปราจีนบุรี,ชื่อที่แสดง
+ect_instagram_url,https://www.instagram.com/sc.kmutnb.prachinburi/,Instagram ที่ลงประกาศเลือกตั้ง
+ect_instagram_label,@sc.kmutnb.prachinburi,ชื่อที่แสดง
 notice,,ข้อความแจ้งเตือนด่วนบนสุดของทุกหน้า (เว้นว่าง = ไม่แสดง)

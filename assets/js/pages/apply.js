@@ -29,7 +29,7 @@ boot({ tabs: [], active: "apply" }, (data, main) => {
     ["กรอกฟอร์มออนไลน์", "เลือกฟอร์มตามประเภทที่สมัคร"],
     ["แนบรูปถ่าย", "ชุดนักศึกษา หน้าตรง พื้นหลังสีเรียบ"],
     ["ยืนยันตัวตน", [s.verify_place, s.verify_time, s.verify_note].filter(Boolean).join(" · ")],
-    ["รอประกาศรายชื่อ", "ติดตามทาง Facebook และ Instagram กกต. และเว็บนี้"],
+    ["รอประกาศรายชื่อ", "ติดตามประกาศทาง Facebook, Instagram และเว็บนี้"],
   ];
   main.append(h("section", { class: "mt-14 grid gap-10 lg:grid-cols-[1fr_360px]" },
     h("div", {}, heading("4 ขั้นตอน"),

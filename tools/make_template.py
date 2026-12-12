@@ -127,8 +127,8 @@ SCHEMA = {
 D = dt.date
 SETTINGS = [
     ("schema_version", SCHEMA_VERSION, "เวอร์ชันโครงสร้างข้อมูล — ห้ามแก้"),
-    ("site_title", "เลือกตั้ง SO 2570", "ชื่อเว็บบนแถบด้านบน"),
-    ("org_name", "มจพ. วิทยาเขตปราจีนบุรี", "บรรทัดเล็กใต้ชื่อเว็บ"),
+    ("site_title", "เลือกตั้งนักศึกษา 2570", "ชื่อเว็บบนแถบด้านบน"),
+    ("org_name", "กกต. มจพ. วิทยาเขตปราจีนบุรี", "บรรทัดเล็กใต้ชื่อเว็บ"),
     ("academic_year", "2570", "ปีการศึกษา"),
     ("election_date", "", "วันเลือกตั้ง (เว้นว่าง = รอประกาศ)"),
     ("election_time", "", "เวลาลงคะแนน เช่น 08:30–16:30 น."),
@@ -146,10 +146,10 @@ SETTINGS = [
     ("verify_place", "กลุ่มงานกิจการนักศึกษา ชั้น 1 อาคารบริหาร", "ที่ยืนยันตัวตนผู้สมัคร"),
     ("verify_time", "16:00–20:00 น.", "เวลายืนยันตัวตน"),
     ("verify_note", "ภายใน 5 วันทำการหลังสมัคร", "หมายเหตุการยืนยันตัวตน"),
-    ("ect_facebook_url", "https://www.facebook.com/", "Facebook Page กกต."),
-    ("ect_facebook_label", "Facebook Page กกต.", "ชื่อที่แสดง"),
-    ("ect_instagram_url", "https://www.instagram.com/", "Instagram กกต."),
-    ("ect_instagram_label", "Instagram กกต.", "ชื่อที่แสดง"),
+    ("ect_facebook_url", "https://www.facebook.com/sc.kmutnb.prachinburi", "เพจ Facebook ที่ลงประกาศเลือกตั้ง"),
+    ("ect_facebook_label", "สภานักศึกษา มจพ.ปราจีนบุรี", "ชื่อที่แสดง"),
+    ("ect_instagram_url", "https://www.instagram.com/sc.kmutnb.prachinburi/", "Instagram ที่ลงประกาศเลือกตั้ง"),
+    ("ect_instagram_label", "@sc.kmutnb.prachinburi", "ชื่อที่แสดง"),
     ("notice", "", "ข้อความแจ้งเตือนด่วนบนสุดของทุกหน้า (เว้นว่าง = ไม่แสดง)"),
 ]
 
@@ -279,7 +279,7 @@ def build_xlsx(data, path):
     readme = wb.active
     readme.title = "README"
     guide = [
-        "เทมเพลตข้อมูลเว็บเลือกตั้ง SO — ไฟล์หลัก (ส่วนตัว)",
+        "เทมเพลตข้อมูลเว็บเลือกตั้งนักศึกษา — ไฟล์หลัก (ส่วนตัว)",
         "",
         f"schema_version = {SCHEMA_VERSION}  (เว็บจะเช็กเลขนี้ ถ้าไม่ตรงจะไม่ใช้ข้อมูลใหม่)",
         "",

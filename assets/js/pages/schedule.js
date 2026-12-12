@@ -20,8 +20,8 @@ boot({ tabs: ["schedule"], active: "schedule" }, (data, main, track) => {
         ...[["clock", s.verify_time], ["cal", s.verify_note]].filter(([, t]) => t)
           .map(([ic, t]) => h("li", { class: "flex items-center gap-2" }, icon(ic, "size-4 shrink-0"), t)))));
   }
-  if (s.ect_facebook_url) side.append(channelTile("Facebook", "ประกาศรายชื่อและวันเลือกตั้ง จะขึ้นที่นี่ก่อน", s.ect_facebook_url, s.ect_facebook_label || "Facebook Page กกต."));
-  if (s.ect_instagram_url) side.append(channelTile("Instagram", "ประกาศชุดเดียวกัน ลงทั้งสองช่องทาง", s.ect_instagram_url, s.ect_instagram_label || "Instagram กกต."));
+  if (s.ect_facebook_url) side.append(channelTile("Facebook", "ประกาศรายชื่อและวันเลือกตั้ง จะขึ้นที่นี่ก่อน", s.ect_facebook_url, s.ect_facebook_label || "Facebook"));
+  if (s.ect_instagram_url) side.append(channelTile("Instagram", "ประกาศชุดเดียวกัน ลงทั้งสองช่องทาง", s.ect_instagram_url, s.ect_instagram_label || "Instagram"));
 
   main.append(h("div", { class: "mt-12 grid gap-10 lg:grid-cols-[1fr_400px]" },
     h("section", {}, heading("ลำดับขั้น"), rows.length ? timeline(rows) : h("p", { class: "text-[#888]", text: "ยังไม่มีกำหนดการ" })),

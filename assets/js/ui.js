@@ -170,21 +170,22 @@ function header(settings, active, track) {
   });
 
   return h("header", { class: "sticky top-0 z-40 bg-main text-white shadow-[0_1px_0_rgba(0,0,0,.08)]" },
-    h("div", { class: "mx-auto flex h-16 max-w-[1240px] items-center gap-4 px-5 md:h-[72px] md:px-8" },
+    h("div", { class: "mx-auto flex h-16 max-w-[1240px] items-center gap-2 px-5 md:h-[72px] md:gap-4 md:px-8" },
       h("a", { href: "./", class: "flex min-w-0 items-center gap-3" },
-        logos("size-9 md:size-11"),
+        logos("size-9 md:size-11", true),
         h("span", { class: "min-w-0 leading-tight" },
-          h("span", { class: "block truncate font-head text-lg font-semibold md:text-xl", text: settings.site_title || "เลือกตั้ง SO" }),
+          h("span", { class: "block truncate font-head text-base font-semibold sm:text-lg md:text-xl", text: settings.site_title || "เลือกตั้งนักศึกษา" }),
           h("span", { class: "block truncate text-xs text-white/80", text: settings.org_name || "" }))),
       h("nav", { class: "ml-auto hidden items-center gap-1 md:flex", "aria-label": "เมนูหลัก" }, ...links, cta ? h("span", { class: "ml-2" }, cta) : null),
       h("span", { class: "ml-auto md:hidden" }, burger)),
     panel);
 }
 
-// SO + student council marks, side by side (same height, both round)
-function logos(size) {
+// SO + student council marks, side by side (same height, both round).
+// tight: overlap them on phones so the site name keeps its width in the header.
+function logos(size, tight = false) {
   const img = (src, alt, cls) => h("img", { src, alt, width: "64", height: "64", decoding: "async", class: `${size} shrink-0 rounded-full ${cls}` });
-  return h("span", { class: "flex shrink-0 items-center gap-1.5" },
+  return h("span", { class: `flex shrink-0 items-center ${tight ? "-space-x-2 md:space-x-0 md:gap-1.5" : "gap-1.5"}` },
     img("assets/img/so-logo.webp", "ตราองค์การนักศึกษา", "bg-white object-contain p-0.5"),
     img("assets/img/council-logo.webp", "ตราสภานักศึกษา", "object-cover ring-1 ring-white/40"));
 }
@@ -194,7 +195,7 @@ function footer() {
     h("div", { class: "mx-auto flex max-w-[1240px] flex-col gap-5 px-5 py-10 sm:flex-row sm:items-center md:px-8" },
       logos("size-14"),
       h("div", {},
-        h("p", { class: "font-medium", text: "คณะกรรมการการเลือกตั้ง (กกต.) องค์การนักศึกษา มจพ. วิทยาเขตปราจีนบุรี" }),
+        h("p", { class: "font-medium", text: "คณะกรรมการการเลือกตั้ง (กกต.) มจพ. วิทยาเขตปราจีนบุรี" }),
         h("p", { class: "mt-1 text-sm text-white/60", text: "ข้อมูลอัปเดตโดย กกต. · ไม่แสดงผลคะแนน" }))));
 }
 
@@ -372,7 +373,10 @@ export async function boot({ tabs, active }, render) {
   app.replaceChildren(header({}, active, track), main, footer());
   try {
     const data = await loadData(tabs);
-    document.title = `${document.title.split("·")[0].trim()} · ${data.settings.site_title || "เลือกตั้ง SO"}`;
+    // <title data-page="..."> = inner page; no data-page = home (site name first, as in link previews)
+    const page = document.querySelector("title")?.dataset.page;
+    const site = data.settings.site_title || "เลือกตั้งนักศึกษา";
+    document.title = page ? `${page} · ${site}` : [site, data.settings.org_name].filter(Boolean).join(" · ");
     const top = [];
     if (data.settings.notice) top.push(h("div", { class: "bg-ink text-white", role: "status" },
       h("p", { class: "mx-auto flex max-w-[1240px] items-center gap-2 px-5 py-2.5 text-sm md:px-8" }, icon("alert", "size-4 shrink-0 text-[#ffa14a]"), data.settings.notice)));
@@ -387,7 +391,7 @@ export async function boot({ tabs, active }, render) {
     main.replaceChildren(card("mx-auto mt-10 max-w-lg p-8 text-center",
       h("span", { class: "mx-auto grid size-12 place-items-center rounded-full bg-soft text-main" }, icon("alert", "size-6")),
       h("h1", { class: "mt-4 font-head text-2xl font-semibold", text: "โหลดข้อมูลไม่สำเร็จ" }),
-      h("p", { class: "mt-2 text-[#666]", text: "ลองใหม่อีกครั้ง หรือติดตามประกาศทางเพจ กกต." }),
+      h("p", { class: "mt-2 text-[#666]", text: "ลองใหม่อีกครั้ง หรือติดตามประกาศทาง Facebook" }),
       h("button", { type: "button", class: "mt-6 rounded-full bg-main px-6 py-3 font-semibold text-white", on: { click: () => location.reload() }, text: "ลองใหม่" })));
   }
 }
@@ -430,7 +434,7 @@ export function emptyState({ title, sub, settings = {}, schedule = [], track = "
       h("div", { class: "mt-7 flex flex-wrap gap-3" },
         settings.apply_status ? btn("apply", "วิธีสมัคร", true) : null,
         btn(track === "council" ? "schedule?track=council" : "schedule", "ดูกำหนดการ", false),
-        settings.ect_facebook_url ? btn(settings.ect_facebook_url, "ติดตามเพจ กกต.", false, true) : null)),
+        settings.ect_facebook_url ? btn(settings.ect_facebook_url, "ติดตามทาง Facebook", false, true) : null)),
     ghosts ? h("div", { class: "grid gap-4 sm:grid-cols-2 lg:grid-cols-3", "aria-hidden": "true" },
       ...Array.from({ length: ghosts }, (_, i) => h("div", { class: ["", "hidden sm:block", "hidden lg:block"][Math.min(i, 2)] }, ghostCard(i)))) : null);
 }
