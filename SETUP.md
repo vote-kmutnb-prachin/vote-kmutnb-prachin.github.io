@@ -86,7 +86,12 @@ gids: { settings: "0", parties: "123456789", members: "...", ... },
 ## ขั้นที่ 4 — ขึ้นเว็บด้วย GitHub Pages
 
 1. push โปรเจกต์ขึ้น GitHub (repo สาธารณะ — ใน repo มีแค่โค้ดและข้อมูลสมมติ)
-2. Settings > Pages > Build and deployment: **Deploy from a branch** → `main` / `/ (root)`
+2. Settings > Pages > Build and deployment > Source: **GitHub Actions**
+   - ทุกครั้งที่ push เข้า `main` ไฟล์ `.github/workflows/pages.yml` จะรันเทสต์ → build CSS → อัปโหลดขึ้นเว็บ (ดูความคืบหน้าที่แท็บ Actions)
+   - ถ้าเทสต์ไม่ผ่าน เว็บจะไม่ถูกอัปเดต (เว็บเดิมยังอยู่)
+   - อัปโหลดเฉพาะหน้า HTML, `assets/` และ `data/sample/` — เทมเพลต Excel, `tools/`, `tests/` และข้อมูลสมมติ demo ไม่ขึ้นเว็บ
+   - แก้แค่ข้อมูลในชีท **ไม่ต้อง** push อะไร (เว็บอ่านชีทเอง) — push เฉพาะตอนแก้โค้ด/รูป/config
+   - Settings > Environments > `github-pages`: จำกัดให้ deploy ได้จาก `main` เท่านั้น (ตั้งให้อัตโนมัติอยู่แล้ว ตรวจอีกครั้ง)
 3. ติ๊ก **Enforce HTTPS**
 4. ถ้าได้ซับโดเมนจากมหาวิทยาลัย: ใส่ใน Custom domain แล้วให้ศูนย์คอมฯ ตั้ง CNAME ชี้มาที่ `<ชื่อบัญชี>.github.io`
 

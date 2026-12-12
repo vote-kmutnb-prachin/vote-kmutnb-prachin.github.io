@@ -1,0 +1,70 @@
+# Test, build and publish the site to GitHub Pages.
+# Only the files the site needs are uploaded — template/, tools/, tests/, src/ and
+# the demo data sets never go online.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Least privilege: read the repo, write only to Pages.
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install (exact versions from package-lock.json, no install scripts)
+        run: npm ci --ignore-scripts
+
+      - name: Test data rules
+        run: npm test
+
+      - name: Build CSS and fonts
+        run: npm run build
+
+      - name: Collect site files
+        run: |
+          mkdir -p _site/data
+          cp *.html .nojekyll _site/
+          cp -r assets _site/
+          cp -r data/sample _site/data/
+          # nothing outside the allowlist above, and no stray secrets/office files
+          find _site -type f \( -name '.env*' -o -name '*.xlsx' -o -name '*.map' \) -print -delete
+          echo "Files: $(find _site -type f | wc -l)"
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

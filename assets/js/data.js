@@ -8,7 +8,10 @@ const MAX_BYTES = 1_000_000;
 const TIMEOUT_MS = 10_000;
 // sample mode only. Default = nothing announced yet (safe to put online before the sheet is linked).
 // ?sample=demo → made-up 3 parties · ?sample=many → made-up 7 parties
-const SAMPLE = CONFIG.mode === "sheet" ? "" : ({ demo: "sample-demo", many: "sample-many" }[new URLSearchParams(location.search).get("sample")] || "sample");
+// The demo sets exist only on a dev machine; online the switch is ignored (and the files aren't deployed).
+const LOCAL = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+const SAMPLE = CONFIG.mode === "sheet" ? ""
+  : (LOCAL && { demo: "sample-demo", many: "sample-many" }[new URLSearchParams(location.search).get("sample")]) || "sample";
 const KEY = (tab) => `so-election:v${SCHEMA_VERSION}:${CONFIG.mode}${SAMPLE ? `:${SAMPLE}` : ""}:${tab}`;
 
 function sourceURL(tab) {
