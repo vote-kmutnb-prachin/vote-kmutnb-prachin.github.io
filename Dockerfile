@@ -5,7 +5,7 @@ FROM node:24-alpine
 ENV NODE_ENV=production DATA_DIR=/data SEED_DIR=/app/seed PORT=8088 NODE_OPTIONS=--max-old-space-size=256
 WORKDIR /app
 RUN echo '{"type":"module"}' > package.json && mkdir /data && chown node:node /data
-COPY server/receiver.mjs server/read.mjs server/photo.mjs ./server/
+COPY server/receiver.mjs server/read.mjs server/rules.mjs server/release.mjs server/photo.mjs ./server/
 COPY assets/js/schema.js ./assets/js/
 COPY data/sample/ ./seed/
 USER node

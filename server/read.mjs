@@ -16,23 +16,9 @@
 // directory listing, no way to name a file outside these three shapes.
 import fs from "node:fs/promises";
 import path from "node:path";
-import { TABS } from "../assets/js/schema.js";
+import { BASE_HEADERS, IMMUTABLE, PHOTO_RE, RELEASE_ID, TAB_RE, TYPES } from "./rules.mjs";
 
-export const RELEASE_ID = /^\d{8}T\d{6}-[a-z0-9]{3,12}$/;
-const TAB_RE = new RegExp(`^/releases/(\\d{8}T\\d{6}-[a-z0-9]{3,12})/(${Object.keys(TABS).join("|")})\\.csv$`);
-const PHOTO_RE = /^\/photos\/([0-9a-f]{20})\.(jpg|png|webp)$/;
-const TYPES = { csv: "text/csv; charset=utf-8", jpg: "image/jpeg", png: "image/png", webp: "image/webp" };
-const IMMUTABLE = "public, max-age=31536000, immutable";
-
-// On every response (OWASP HTTP Security Response Headers, for a data-only API).
-export const BASE_HEADERS = {
-  "x-content-type-options": "nosniff",
-  "content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
-  "cross-origin-resource-policy": "same-origin", // no-cors embedding by other sites is refused by the browser too
-  "referrer-policy": "no-referrer",
-  "x-frame-options": "DENY",
-  "strict-transport-security": "max-age=31536000",
-};
+export { BASE_HEADERS, RELEASE_ID, parseOrigin } from "./rules.mjs";
 
 export function sendJSON(res, code, obj, extra = {}) {
   const body = JSON.stringify(obj);
@@ -49,15 +35,6 @@ export function matchRead(rawUrl) {
   m = PHOTO_RE.exec(rawUrl);
   if (m) return { kind: "file", rel: path.join("photos", `${m[1]}.${m[2]}`), type: TYPES[m[2]] };
   return null;
-}
-
-/** ALLOWED_ORIGIN must be exactly scheme://host[:port]; https except for a dev server on this machine. */
-export function parseOrigin(value) {
-  let u;
-  try { u = new URL(value); } catch { throw new Error("ALLOWED_ORIGIN is missing or not a URL (e.g. https://so.example.com)"); }
-  if (u.origin !== value) throw new Error(`ALLOWED_ORIGIN must be only scheme://host, without a path or slash — e.g. ${u.origin}`);
-  if (u.protocol !== "https:" && !["localhost", "127.0.0.1"].includes(u.hostname)) throw new Error("ALLOWED_ORIGIN must be https://");
-  return value;
 }
 
 export async function currentRelease(dataDir) {

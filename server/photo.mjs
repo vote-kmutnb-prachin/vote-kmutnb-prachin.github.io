@@ -1,6 +1,8 @@
 // Checks that an uploaded photo really is a JPEG / PNG / WebP of sane size, and strips
 // metadata (EXIF incl. GPS, XMP, comments, text chunks) without re-encoding the pixels.
 // Throws an Error with a Thai message when the file can't be used.
+// Runs in Node and in Deno (Supabase Edge Functions): Buffer comes from node:buffer in both.
+import { Buffer } from "node:buffer";
 
 const MAX_BYTES = 3 * 1024 * 1024;
 const MIN_SIDE = 64;

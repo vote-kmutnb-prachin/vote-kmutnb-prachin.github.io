@@ -18,14 +18,13 @@ import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { SCHEMA_VERSION, TABS, validateTab, settingsMap } from "../assets/js/schema.js";
-import { cleanPhoto } from "./photo.mjs";
+import { TABS } from "../assets/js/schema.js";
+import { MAX_SKEW_S, UserError, checkSignature, newReleaseId, prepareRelease } from "./release.mjs";
 import { handleRead, matchRead, parseOrigin, sendJSON } from "./read.mjs";
 
-const OPTIONAL_TABS = new Set(["faculties"]);
-const PHOTO_COLS = { members: "photo_file", council: "photo_file", parties: "logo_file" };
+export { UserError } from "./release.mjs";
+
 const MAX_BODY = 30 * 1024 * 1024;
-const MAX_SKEW_S = 300;
 const KEEP_RELEASES = 20;
 const FAIL_LIMIT = 10;              // refused publish attempts per address …
 const FAIL_WINDOW_MS = 10 * 60_000; // … per 10 minutes, then 429 until the window ends
@@ -41,13 +40,6 @@ export function config(env = process.env) {
 export function sign(secret, ts, body) {
   return crypto.createHmac("sha256", secret).update(`${ts}.`).update(body).digest("hex");
 }
-function verify(secret, ts, sig, body, now = Date.now() / 1000) {
-  if (!/^\d{9,11}$/.test(ts || "") || !/^[0-9a-f]{64}$/.test(sig || "")) return "missing or malformed signature headers";
-  if (Math.abs(now - Number(ts)) > MAX_SKEW_S) return "timestamp too old or in the future";
-  const want = Buffer.from(sign(secret, ts, body), "hex");
-  const got = Buffer.from(sig, "hex");
-  return crypto.timingSafeEqual(want, got) ? "" : "bad signature";
-}
 const seen = new Map(); // signature → expiry (replay guard)
 function replayed(sig) {
   const now = Date.now();
@@ -57,83 +49,27 @@ function replayed(sig) {
   return false;
 }
 
-/* ───────── CSV out (only schema columns, in schema order) ───────── */
-const cell = (v) => {
-  const s = String(v ?? "");
-  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-};
-function toCSV(tab, rows) {
-  const keys = TABS[tab].map(([k]) => k);
-  return [keys.join(","), ...rows.map((r) => keys.map((k) => cell(r[k])).join(","))].join("\n") + "\n";
-}
-
-/* ───────── build a release from a payload (pure checks, then files) ───────── */
+/* ───────── build a release from a payload (checks in release.mjs, then files) ───────── */
 export async function buildRelease(payload, dataDir) {
-  const problems = [];
-  if (!payload || typeof payload !== "object" || typeof payload.tabs !== "object") throw new UserError(["รูปแบบข้อมูลไม่ถูกต้อง"]);
-
-  const out = {};
-  for (const tab of Object.keys(TABS)) {
-    const table = payload.tabs[tab];
-    if (table === undefined && OPTIONAL_TABS.has(tab)) { out[tab] = []; continue; }
-    if (!Array.isArray(table) || !table.every((r) => Array.isArray(r) && r.every((c) => typeof c === "string"))) {
-      problems.push(`ไม่พบแท็บ ${tab} หรือรูปแบบไม่ถูกต้อง`); continue;
-    }
-    if (table.length > 2000) { problems.push(`แท็บ ${tab} มีแถวมากเกินไป`); continue; }
-    try {
-      const { rows, problems: p } = validateTab(tab, table);
-      problems.push(...p);
-      out[tab] = rows;
-    } catch (e) { problems.push(e.message); }
-  }
-  if (out.settings && settingsMap(out.settings).schema_version !== SCHEMA_VERSION) {
-    problems.push(`settings: schema_version ต้องเป็น ${SCHEMA_VERSION} (เทมเพลตกับเว็บคนละรุ่น)`);
-  }
-
-  // photos: every name used in a row must be sent, and must be a real image
-  const sent = payload.photos && typeof payload.photos === "object" ? payload.photos : {};
-  const cleaned = new Map(); // sheet name → { name, bytes }
-  for (const [tab, col] of Object.entries(PHOTO_COLS)) {
-    for (const row of out[tab] || []) {
-      const name = row[col];
-      if (!name || cleaned.has(name)) continue;
-      const b64 = sent[name];
-      if (typeof b64 !== "string") { problems.push(`${tab}: ไม่พบรูป ${name} ในโฟลเดอร์ Drive`); continue; }
-      try {
-        const { bytes, ext } = cleanPhoto(Buffer.from(b64, "base64"));
-        const hash = crypto.createHash("sha256").update(bytes).digest("hex").slice(0, 20);
-        cleaned.set(name, { name: `${hash}.${ext}`, bytes });
-      } catch (e) { problems.push(`รูป ${name}: ${e.message}`); }
-    }
-  }
-  if (problems.length) throw new UserError(problems);
-
-  for (const [tab, col] of Object.entries(PHOTO_COLS)) {
-    for (const row of out[tab]) if (row[col]) row[col] = cleaned.get(row[col]).name;
-  }
+  const r = await prepareRelease(payload);
 
   // write photos (content-addressed, immutable), then the release, then switch
   const photoDir = path.join(dataDir, "photos");
   const relRoot = path.join(dataDir, "releases");
   await fs.mkdir(photoDir, { recursive: true });
   await fs.mkdir(relRoot, { recursive: true });
-  for (const { name, bytes } of cleaned.values()) {
+  for (const { name, bytes } of r.photos) {
     const dest = path.join(photoDir, name);
     try { await fs.access(dest); } catch { await writeAtomic(dest, bytes); }
   }
-  const id = new Date().toISOString().replace(/[-:]/g, "").replace(/\..+/, "") + "-" + crypto.randomBytes(3).toString("hex");
+  const id = newReleaseId();
   const dir = path.join(relRoot, id);
   await fs.mkdir(dir);
-  for (const tab of Object.keys(TABS)) await fs.writeFile(path.join(dir, `${tab}.csv`), toCSV(tab, out[tab]));
-  const counts = Object.fromEntries(Object.keys(TABS).map((t) => [t, out[t].length]));
-  await fs.writeFile(path.join(dir, "manifest.json"), JSON.stringify({ id, at: new Date().toISOString(), counts, photos: cleaned.size }, null, 2));
+  for (const f of r.files) await fs.writeFile(path.join(dir, f.name), f.text);
+  await fs.writeFile(path.join(dir, "manifest.json"), JSON.stringify({ id, at: new Date().toISOString(), counts: r.counts, photos: r.photoCount }, null, 2));
   await switchLive(dataDir, id);
   await prune(relRoot);
-  return { id, counts, photos: cleaned.size };
-}
-
-export class UserError extends Error {
-  constructor(problems) { super(problems.join("\n")); this.problems = problems; }
+  return { id, counts: r.counts, photos: r.photoCount };
 }
 
 async function writeAtomic(file, bytes) {
@@ -239,7 +175,7 @@ export function createServer(cfg) {
     const body = Buffer.concat(chunks);
 
     const ts = req.headers["x-so-timestamp"], sig = req.headers["x-so-signature"];
-    const bad = verify(cfg.secret, ts, sig, body);
+    const bad = await checkSignature(cfg.secret, ts, sig, body);
     if (bad) { failed(ip); console.warn(`[publish] rejected: ${bad} from ${ip}`); return send(res, 401, { ok: false, error: "unauthorized" }); }
     if (replayed(sig)) return send(res, 409, { ok: false, error: "already received" });
     if (busy) return send(res, 429, { ok: false, error: "กำลังเผยแพร่อีกรอบอยู่ ลองใหม่อีกสักครู่" });

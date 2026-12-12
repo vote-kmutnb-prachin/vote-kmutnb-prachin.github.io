@@ -3,5 +3,7 @@
 !server/receiver.mjs
 !server/read.mjs
 !server/photo.mjs
+!server/rules.mjs
+!server/release.mjs
 !assets/js/schema.js
 !data/sample
