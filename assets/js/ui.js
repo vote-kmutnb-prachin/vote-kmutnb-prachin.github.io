@@ -260,15 +260,21 @@ export function timeline(rows, { compact = false } = {}) {
 
 export function newsItem(a, { compact = false } = {}) {
   const link = a.pdf_url;
+  const label = link && (link.includes("drive.google.com") || /\.pdf($|\?)/i.test(link)) ? "เปิด PDF" : "เปิดไฟล์";
+  // pill sits on the right from sm up, under the text on phones so the title keeps its width
+  const pill = (where) => link
+    ? h("span", { class: `${where} shrink-0 items-center gap-1.5 rounded-full bg-soft px-3 py-1 text-xs font-semibold text-main transition group-hover:bg-main group-hover:text-white`, "aria-hidden": "true" },
+        icon("doc", "size-3.5"), label, icon("external", "size-3.5"))
+    : h("span", { class: `${where} shrink-0 rounded-full bg-[#f1f1f1] px-2.5 py-0.5 text-xs text-[#888]`, text: "ยังไม่มีไฟล์" });
   const inner = [
     h("span", { class: "grid size-11 shrink-0 place-items-center rounded-xl bg-soft text-main" }, icon("doc", "size-5")),
     h("div", { class: "min-w-0 flex-1" },
       h("p", { class: "font-semibold text-ink", text: `ประกาศ กกต. ที่ ${a.number}` }),
-      h("p", { class: `mt-0.5 text-sm text-[#666] ${compact ? "line-clamp-2" : ""}`, text: a.title }),
+      h("p", { class: `mt-0.5 text-pretty text-sm text-[#666] ${compact ? "line-clamp-2" : ""}`, text: a.title }),
       h("p", { class: "mt-1 text-xs text-[#999]", text: [a.date ? fmtDate(a.date) : "", compact ? "" : a.category].filter(Boolean).join(" · ") }),
-      !compact && a.summary ? h("p", { class: "mt-2 text-sm text-[#555]", text: a.summary }) : null),
-    link ? h("span", { class: "text-[#999] transition group-hover:text-main", "aria-hidden": "true" }, icon("download", "size-5"))
-      : h("span", { class: "shrink-0 rounded-full bg-[#f1f1f1] px-2.5 py-0.5 text-xs text-[#888]", text: "ยังไม่มีไฟล์" }),
+      !compact && a.summary ? h("p", { class: "mt-2 text-sm text-[#555]", text: a.summary }) : null,
+      h("div", { class: "mt-3 sm:hidden" }, pill("inline-flex"))),
+    pill("hidden sm:inline-flex"),
   ];
   const cls = "group flex items-start gap-4 py-4";
   return link ? h("a", { href: link, target: "_blank", rel: "noopener noreferrer", class: `${cls} -mx-2 rounded-xl px-2 transition hover:bg-[#fafafa]`,

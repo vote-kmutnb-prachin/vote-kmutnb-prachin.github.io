@@ -74,7 +74,16 @@ export function safeLink(raw, kind) {
   const hosts = LINK_HOSTS[kind];
   if (!hosts) return null;
   const h = u.hostname.toLowerCase();
-  return hosts.some((d) => h === d || h.endsWith("." + d)) ? u.href : null;
+  if (!hosts.some((d) => h === d || h.endsWith("." + d))) return null;
+  return kind === "pdf" ? tidyDrive(u) : u.href;
+}
+
+// Any Drive share link (…/file/d/ID/view?usp=sharing, open?id=ID, uc?id=ID&export=download)
+// becomes the plain viewer link, so it opens the file in the browser instead of downloading.
+function tidyDrive(u) {
+  if (u.hostname.toLowerCase() !== "drive.google.com") return u.href;
+  const id = (u.pathname.match(/^\/file\/d\/([\w-]{10,})/) || [])[1] || u.searchParams.get("id");
+  return id && /^[\w-]{10,}$/.test(id) ? `https://drive.google.com/file/d/${id}/view` : u.href;
 }
 
 // Accepts 2026-12-11, 11/12/2026 (day first, as Thai-locale Sheets shows it) and Buddhist years (2569).

@@ -18,6 +18,11 @@ test("links: only https on allowed hosts", () => {
   assert.equal(safeLink("data:text/html,<script>", "pdf"), null);
   assert.equal(safeLink("https://www.facebook.com/page", "Facebook"), "https://www.facebook.com/page");
   assert.equal(safeLink("https://drive.google.com/file/d/abc/view", "pdf"), "https://drive.google.com/file/d/abc/view");
+  const D = "https://drive.google.com/file/d/1AbCdEfGhIjK_lm-n/view";
+  assert.equal(safeLink("https://drive.google.com/file/d/1AbCdEfGhIjK_lm-n/view?usp=sharing", "pdf"), D);
+  assert.equal(safeLink("https://drive.google.com/open?id=1AbCdEfGhIjK_lm-n", "pdf"), D);
+  assert.equal(safeLink("https://drive.google.com/uc?id=1AbCdEfGhIjK_lm-n&export=download", "pdf"), D);
+  assert.equal(safeLink("https://drive.google.com.evil.example/file/d/1AbCdEfGhIjK_lm-n/view", "pdf"), null);
   assert.equal(safeLink("https://www.instagram.com/x", "Facebook"), null); // wrong platform
 });
 
