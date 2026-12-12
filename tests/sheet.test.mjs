@@ -156,3 +156,103 @@ test("photos: typed text, floating images and unreadable images are named in Tha
   ctx.collectPhotos_({ council: table }, images.concat({ tab: "council", row: 3, col: 4, image: image(null), where: "แท็บ ผู้สมัครสภา แถว 4" }), more);
   assert.deepEqual(more, ["แท็บ ผู้สมัครสภา แถว 4: อ่านรูปไม่ได้ ลองลบรูปแล้วแทรกใหม่", "แท็บ ผู้สมัครสภา แถว 4: อ่านรูปไม่ได้ ลองลบรูปแล้วแทรกใหม่"]);
 });
+
+// A sheet that remembers writes, hidden rows and the dropdown, for the party picker.
+const live = (name, values) => {
+  const hidden = new Set(), state = { rule: null, note: "", toast: "" };
+  const cellRange = (r, c, nr = 1, nc = 1) => {
+    const range = {
+      getRow: () => r, getColumn: () => c, getNumRows: () => nr, getNumColumns: () => nc, getLastRow: () => r + nr - 1,
+      getDisplayValues: () => Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => String(values[r - 1 + i]?.[c - 1 + j] ?? ""))),
+      getDisplayValue: () => String(values[r - 1]?.[c - 1] ?? ""),
+      setValue: (v) => { values[r - 1][c - 1] = v; return range; },
+      setDataValidation: (rule) => { state.rule = rule; return range; },
+      setNote: (n) => { state.note = n; return range; },
+      setBackground: () => range, setFontColor: () => range, setFontWeight: () => range,
+      getSheet: () => sh,
+    };
+    return range;
+  };
+  const sh = {
+    getName: () => name, getMaxRows: () => values.length, getLastRow: () => values.length, getLastColumn: () => values[0].length,
+    getRange: cellRange,
+    showRows: (r, n) => { for (let i = r; i < r + n; i++) hidden.delete(i); },
+    hideRows: (r, n) => { for (let i = r; i < r + n; i++) hidden.add(i); },
+  };
+  return { sh, hidden, state, values, cell: cellRange };
+};
+const pickerGoogle = (sheets, state) => ({
+  SpreadsheetApp: {
+    getActive: () => ({ getSheetByName: (n) => sheets[n]?.sh ?? null, toast: (msg) => { state.toast = msg; } }),
+    newDataValidation: () => {
+      const b = { list: null, requireValueInList: (l) => { b.list = l; return b; }, setAllowInvalid: () => b, build: () => ({ list: b.list }) };
+      return b;
+    },
+  },
+});
+const memberRows = () => [
+  ["party_name", "order", "position", "name", "faculty", "year", "photo_file", "intro", "party_id"],
+  ["พรรค", "ลำดับในพรรค", "ตำแหน่ง", "ชื่อ-นามสกุล", "คณะ", "ชั้นปี", "รูป", "แนะนำตัว", "พรรค"],
+  ["สมมติหนึ่ง", "1", "เลขานุการ", "ก", "", "", "", "", "1"],
+  ["สมมติสอง", "1", "เลขานุการ", "ข", "", "", "", "", "2"],
+  ["สมมติสอง", "2", "กรรมการ", "ค", "", "", "", "", "2"],
+  ["สมมติหนึ่ง", "2", "กรรมการ", "ง", "", "", "", "", "1"],
+  ["", "", "", "", "", "", "", "", ""],
+  ["", "", "", "", "", "", "", "", ""],
+];
+
+test("party picker: the header becomes a dropdown of the parties, starting at ทุกพรรค", () => {
+  const parties = live("พรรค", [["number", "name"], ["หมายเลขพรรค", "ชื่อพรรค"], ["1", "สมมติหนึ่ง"], ["2", "สมมติสอง"], ["", ""]]);
+  const members = live("ผู้สมัครพรรค", memberRows());
+  const state = {};
+  const ctx = gs(pickerGoogle({ "พรรค": parties, "ผู้สมัครพรรค": members }, state));
+  ctx.setupPickers_();
+  assert.deepEqual(plain(members.state.rule.list), ["ทุกพรรค", "พรรคสมมติหนึ่ง", "พรรคสมมติสอง"]);
+  assert.equal(members.values[1][0], "ทุกพรรค");
+  assert.match(members.state.note, /เลือกพรรคตรงนี้/);
+  members.values[1][0] = "พรรคสมมติสอง";
+  ctx.setupPickers_(); // reopening keeps the choice
+  assert.equal(members.values[1][0], "พรรคสมมติสอง");
+});
+
+test("party picker: choosing a party hides the others' rows, keeps empty rows, ทุกพรรค shows all", () => {
+  const members = live("ผู้สมัครพรรค", memberRows());
+  const state = {};
+  const ctx = gs(pickerGoogle({ "ผู้สมัครพรรค": members }, state));
+  members.values[1][0] = "พรรคสมมติสอง";
+  ctx.onEdit({ range: members.cell(2, 1) });
+  assert.deepEqual([...members.hidden].sort(), [3, 6], "rows of สมมติหนึ่ง hidden; rows 7-8 stay for new entries");
+  assert.match(state.toast, /แสดงเฉพาะพรรคสมมติสอง/);
+  members.values[1][0] = "ทุกพรรค";
+  ctx.onEdit({ range: members.cell(2, 1) });
+  assert.equal(members.hidden.size, 0);
+});
+
+test("party picker: a new row gets the chosen party and its next order number", () => {
+  const members = live("ผู้สมัครพรรค", memberRows());
+  const ctx = gs(pickerGoogle({ "ผู้สมัครพรรค": members }, {}));
+  members.values[1][0] = "พรรคสมมติสอง";
+  members.values[6][3] = "จ"; // typed a name in row 7
+  ctx.onEdit({ range: members.cell(7, 4) });
+  assert.deepEqual([members.values[6][0], members.values[6][1]], ["สมมติสอง", 3]);
+  members.values[7][2] = "กรรมการ"; members.values[7][3] = "ฉ"; // pasted two cells in row 8
+  ctx.onEdit({ range: members.cell(8, 3, 1, 2) });
+  assert.deepEqual([members.values[7][0], members.values[7][1]], ["สมมติสอง", 4]);
+  members.values[6][0] = ""; // clearing the party cell itself is left alone
+  ctx.onEdit({ range: members.cell(7, 1) });
+  assert.equal(members.values[6][0], "");
+  members.values[1][0] = "ทุกพรรค"; members.values[5][3] = "แก้ชื่อ";
+  ctx.onEdit({ range: members.cell(6, 4) });
+  assert.equal(members.values[5][0], "สมมติหนึ่ง", "with ทุกพรรค nothing is filled in");
+});
+
+test("party picker: channels have no order column; other tabs are untouched", () => {
+  const channels = live("ช่องทางพรรค", [["party_name", "platform", "label", "url", "party_id"], ["พรรคสมมติหนึ่ง", "ช่องทาง", "ชื่อที่แสดง", "ลิงก์", "พรรค"],
+    ["", "", "@made.up", "", ""]]);
+  const council = live("ผู้สมัครสภา", [["number", "name"], ["เบอร์", "ชื่อ"], ["", "สมมติ"]]);
+  const ctx = gs(pickerGoogle({ "ช่องทางพรรค": channels, "ผู้สมัครสภา": council }, {}));
+  ctx.onEdit({ range: channels.cell(3, 3) });
+  assert.deepEqual(channels.values[2], ["สมมติหนึ่ง", "", "@made.up", "", ""]);
+  ctx.onEdit({ range: council.cell(3, 2) });
+  assert.deepEqual(council.values[2], ["", "สมมติ"]);
+});

@@ -52,14 +52,123 @@ function onOpen() {
     .addItem("ตรวจการตั้งค่า", "checkSetup")
     .addToUi();
   try { paintColors_(findSheet_("parties")); } catch (e) {}
+  try { setupPickers_(); } catch (e) {}
 }
 
 // Typing a colour in the พรรค tab turns the cell that colour, so people see what they picked.
+// Renaming or adding a party updates the party pickers. In the picker tabs, choosing a party in the
+// header shows only that party's rows, and rows typed below get that party filled in.
 function onEdit(e) {
   try {
-    var sh = e.range.getSheet();
-    if (sh.getName() === TAB_NAMES.parties || sh.getName() === "parties") paintColors_(sh);
+    var sh = e.range.getSheet(), name = sh.getName();
+    if (name === TAB_NAMES.parties || name === "parties") {
+      paintColors_(sh);
+      if (name === TAB_NAMES.parties) setupPickers_();
+      return;
+    }
+    var t = pickTab_(sh);
+    if (!t) return;
+    if (e.range.getRow() === 2 && e.range.getColumn() === 1 && e.range.getNumRows() === 1 && e.range.getNumColumns() === 1) {
+      applyPicker_(sh, String(e.range.getDisplayValue()).trim(), true);
+    } else {
+      fillParty_(sh, t, e.range);
+    }
   } catch (err) {}
+}
+
+/* Party picker — the header cell above the party column (A2) of these tabs is a dropdown:
+   ทุกพรรค, พรรค<name>, … Picking a party hides the other parties' rows (their data stays, and
+   publishing still reads every row) and fills the party, plus the next order number, into new rows.
+   Hidden rows are shared: everyone with the file sees the same choice. */
+var PICK_TABS = { members: "order", policies: "order", channels: "" }; // tab → order column ("" = none)
+var PICK_ALL = "ทุกพรรค";
+var PICK_FIRST = 3; // first data row
+var PICK_NOTE = "เลือกพรรคตรงนี้ ▾\nตารางจะแสดงเฉพาะพรรคนั้น แถวใหม่ที่กรอกจะใส่ชื่อพรรคและลำดับให้เอง\n" +
+  "แถวของพรรคอื่นแค่ถูกซ่อน ข้อมูลไม่หาย · เลือก ทุกพรรค เพื่อดูทั้งหมด";
+
+function pickTab_(sh) {
+  var name = sh.getName();
+  for (var t in PICK_TABS) if (TAB_NAMES[t] === name) return t;
+  return "";
+}
+
+function partyNames_() {
+  var sh = findSheet_("parties");
+  if (!sh || sh.getName() !== TAB_NAMES.parties || sh.getLastRow() < PICK_FIRST) return [];
+  var c = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].indexOf("name");
+  if (c < 0) return [];
+  var seen = {};
+  return sh.getRange(PICK_FIRST, c + 1, sh.getLastRow() - PICK_FIRST + 1, 1).getDisplayValues()
+    .map(function (r) { return String(r[0]).trim(); })
+    .filter(function (n) { if (!n || seen[n]) return false; seen[n] = true; return true; });
+}
+
+// Puts the dropdown in A2 of each picker tab with the current party names. A header that isn't a
+// choice yet (first run, or the chosen party was renamed) becomes ทุกพรรค and shows every row.
+function setupPickers_() {
+  var list = [PICK_ALL].concat(partyNames_().map(function (n) { return "พรรค" + n; }));
+  var rule = SpreadsheetApp.newDataValidation().requireValueInList(list, true).setAllowInvalid(false).build();
+  Object.keys(PICK_TABS).forEach(function (t) {
+    var sh = findSheet_(t);
+    if (!sh || sh.getName() !== TAB_NAMES[t]) return; // the first template has no header row
+    var cell = sh.getRange(2, 1);
+    cell.setDataValidation(rule);
+    if (list.indexOf(String(cell.getDisplayValue()).trim()) >= 0) return;
+    cell.setValue(PICK_ALL).setBackground("#ffffff").setFontColor("#ae1212").setFontWeight("bold").setNote(PICK_NOTE);
+    applyPicker_(sh, PICK_ALL, false);
+  });
+}
+
+function applyPicker_(sh, choice, tell) {
+  var max = sh.getMaxRows();
+  if (max >= PICK_FIRST) sh.showRows(PICK_FIRST, max - PICK_FIRST + 1);
+  if (choice.indexOf("พรรค") !== 0) return; // ทุกพรรค (or a cleared cell): show everything
+  var party = choice.slice(4), n = sh.getLastRow() - PICK_FIRST + 1;
+  if (n > 0) {
+    var names = sh.getRange(PICK_FIRST, 1, n, 1).getDisplayValues(), start = -1;
+    for (var i = 0; i <= n; i++) {
+      var v = i < n ? String(names[i][0]).trim() : "";
+      var hide = v !== "" && v !== party; // empty rows stay visible for new entries
+      if (hide && start < 0) start = i;
+      if (!hide && start >= 0) { sh.hideRows(PICK_FIRST + start, i - start); start = -1; }
+    }
+  }
+  if (tell) SpreadsheetApp.getActive().toast("แสดงเฉพาะ" + choice + " — แถวของพรรคอื่นแค่ถูกซ่อน ข้อมูลไม่หาย", "กกต.", 6);
+}
+
+// Rows typed while a party is chosen: fill the empty party cell and, where the tab has one, the
+// next order number of that party. Editing the party column itself is left alone.
+function fillParty_(sh, t, range) {
+  if (range.getColumn() === 1 && range.getNumColumns() === 1) return;
+  var choice = String(sh.getRange(2, 1).getDisplayValue()).trim();
+  if (choice.indexOf("พรรค") !== 0) return;
+  var party = choice.slice(4), r0 = Math.max(range.getRow(), PICK_FIRST), r1 = range.getLastRow();
+  if (r1 < r0) return;
+  var keys = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].map(function (k) { return String(k).trim(); });
+  var oc = PICK_TABS[t] ? keys.indexOf(PICK_TABS[t]) : -1, auto = keys.indexOf("party_id");
+  var block = sh.getRange(r0, 1, r1 - r0 + 1, keys.length).getDisplayValues(), next = null;
+  for (var i = 0; i < block.length; i++) {
+    var row = block[i];
+    if (String(row[0]).trim() !== "") continue;
+    if (!row.some(function (x, j) { return j !== auto && String(x).trim() !== ""; })) continue; // cleared row
+    sh.getRange(r0 + i, 1).setValue(party);
+    if (oc >= 0 && String(row[oc]).trim() === "") {
+      if (next === null) next = nextOrder_(sh, oc, party);
+      sh.getRange(r0 + i, oc + 1).setValue(next++);
+    }
+  }
+}
+
+function nextOrder_(sh, oc, party) {
+  var n = sh.getLastRow() - PICK_FIRST + 1, max = 0;
+  if (n < 1) return 1;
+  var names = sh.getRange(PICK_FIRST, 1, n, 1).getDisplayValues();
+  var orders = sh.getRange(PICK_FIRST, oc + 1, n, 1).getDisplayValues();
+  for (var i = 0; i < n; i++) {
+    var o = parseInt(orders[i][0], 10);
+    if (String(names[i][0]).trim() === party && o > max) max = o;
+  }
+  return max + 1;
 }
 
 function findSheet_(tab) {
