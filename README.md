@@ -1,0 +1,21 @@
+# เว็บเลือกตั้ง SO — มจพ. วิทยาเขตปราจีนบุรี
+
+เว็บข้อมูลการเลือกตั้งองค์การนักศึกษา (คณะกรรมการบริหาร + สภานักศึกษา): พรรค ผู้สมัคร นโยบาย ช่องทางหาเสียง กำหนดการ และประกาศ กกต. — ไม่แสดงผลคะแนน
+
+- **Stack:** HTML + JavaScript modules + Tailwind CSS (build ด้วย Tailwind CLI) · ไม่มี server · ขึ้น GitHub Pages
+- **ข้อมูล:** Google Sheet ของ กกต. → ไฟล์เผยแพร่ (IMPORTRANGE เฉพาะคอลัมน์สาธารณะ) → CSV
+- **เทมเพลตข้อมูล:** [`template/so-election-template.xlsx`](template/so-election-template.xlsx) — นำเข้า Google Sheets ได้เลย มี dropdown และกฎตรวจข้อมูล
+- **วิธีตั้งค่าทั้งหมด:** [SETUP.md](SETUP.md)
+
+ข้อมูลใน repo นี้ (ชื่อ พรรค นโยบาย) เป็นข้อมูลสมมติทั้งหมด
+
+```
+index.html        ภาพรวม (คณะกรรมการบริหาร)
+party.html?id=N   รายละเอียดพรรค + ป๊อปอัปผู้สมัคร
+council.html      ภาพรวมสภานักศึกษา
+candidates.html   รายชื่อผู้สมัครสภา (กรองตามคณะ)
+schedule.html     กำหนดการ   (?track=council สำหรับสภา)
+news.html         ประกาศ กกต. (?track=council)
+apply.html        วิธีสมัคร
+assets/js/config.js   ← ที่เดียวที่ต้องแก้ตอนเชื่อม Sheet จริง
+```
