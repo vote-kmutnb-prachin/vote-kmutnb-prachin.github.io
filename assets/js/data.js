@@ -12,7 +12,11 @@ import { parseCSV } from "./csv.js";
 import { SCHEMA_VERSION, settingsMap, validateTab } from "./schema.js";
 
 const MAX_BYTES = 1_000_000;
-const TIMEOUT_MS = 10_000;
+// Time budget for one page load — manifest and every tab together, not per request.
+// With a saved copy we'd rather show it quickly (marked "may be out of date") than keep people
+// on a loading page while the server is slow; on a first visit there is nothing to fall back to, so wait longer.
+const BUDGET_MS = 8_000;
+const BUDGET_FIRST_MS = 15_000;
 const ID_RE = /^\d{8}T\d{6}-[a-z0-9]{3,12}$/;
 const OPTIONAL = new Set(["faculties"]); // nice-to-have: the page still works without it
 
@@ -33,30 +37,24 @@ export function photoURL(file) {
   return LIVE ? `${base()}/photos/${file}` : `assets/img/candidates/${file}`;
 }
 
-async function get(url, { fresh = false } = {}) {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
-  try {
-    const res = await fetch(url, { signal: ctrl.signal, credentials: "omit", referrerPolicy: "no-referrer", redirect: "error",
-      cache: fresh ? "no-store" : "default" });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const text = await res.text();
-    if (text.length > MAX_BYTES) throw new Error("ไฟล์ใหญ่เกินไป");
-    return text;
-  } finally {
-    clearTimeout(timer);
-  }
+async function get(url, signal, { fresh = false } = {}) {
+  const res = await fetch(url, { signal, credentials: "omit", referrerPolicy: "no-referrer", redirect: "error",
+    cache: fresh ? "no-store" : "default" });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const text = await res.text(); // the signal also stops a body that trickles in
+  if (text.length > MAX_BYTES) throw new Error("ไฟล์ใหญ่เกินไป");
+  return text;
 }
 
-async function currentRelease() {
-  const m = JSON.parse(await get(`${base()}/live/manifest.json`, { fresh: true }));
+async function currentRelease(signal) {
+  const m = JSON.parse(await get(`${base()}/live/manifest.json`, signal, { fresh: true }));
   if (!m || !ID_RE.test(m.id)) throw new Error("manifest ไม่ถูกต้อง");
   return m.id;
 }
 
-async function fetchTab(id, tab) {
+async function fetchTab(id, tab, signal) {
   const url = LIVE ? `${base()}/releases/${id}/${tab}.csv` : new URL(`data/${SAMPLE}/${tab}.csv`, document.baseURI).href;
-  const text = await get(url, { fresh: !LIVE });
+  const text = await get(url, signal, { fresh: !LIVE });
   if (/^\s*</.test(text)) throw new Error(`แท็บ ${tab} ไม่ใช่ CSV`);
   const { rows, problems } = validateTab(tab, parseCSV(text));
   if (problems.length) console.warn("[ข้อมูล]", ...problems);
@@ -84,6 +82,16 @@ function build(tabs, want, stale) {
 export async function loadData(tabs) {
   const want = ["settings", ...tabs.filter((t) => t !== "settings")];
   const store = readStore();
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(new Error("เซิร์ฟเวอร์ตอบช้าเกินไป")), complete(store, want) ? BUDGET_MS : BUDGET_FIRST_MS);
+  try {
+    return await load(want, store, ctrl.signal);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function load(want, store, signal) {
   const lastGood = () => {
     if (!complete(store, want)) return null;
     console.warn("[ข้อมูล] ใช้ข้อมูลชุดล่าสุดที่เก็บไว้ในเครื่อง");
@@ -94,7 +102,7 @@ export async function loadData(tabs) {
   try {
     // re-check the release at most every recheckSeconds while browsing between pages
     const recent = LIVE && store?.id && Date.now() - (store.checked || 0) < (CONFIG.recheckSeconds ?? 20) * 1000;
-    id = LIVE ? (recent ? store.id : await currentRelease()) : SAMPLE;
+    id = LIVE ? (recent ? store.id : await currentRelease(signal)) : SAMPLE;
   } catch (err) {
     console.warn("[ข้อมูล] เชื่อมต่อเซิร์ฟเวอร์ข้อมูลไม่ได้:", err.message);
     const old = lastGood();
@@ -105,7 +113,7 @@ export async function loadData(tabs) {
   const got = store?.id === id && LIVE ? { ...store.tabs } : {};
   try {
     await Promise.all(want.filter((t) => !got[t]).map(async (t) => {
-      try { got[t] = await fetchTab(id, t); }
+      try { got[t] = await fetchTab(id, t, signal); }
       catch (err) { if (OPTIONAL.has(t)) got[t] = []; else throw new Error(`โหลดแท็บ ${t} ไม่ได้ (${err.message})`); }
     }));
   } catch (err) {
