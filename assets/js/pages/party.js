@@ -1,4 +1,4 @@
-import { boot, h, subnav, pageHero, heading, steps, avatar, partySteps, mix, isLight, channelTile, openPeople, icon, emptyState } from "../ui.js";
+import { boot, h, subnav, pageHero, heading, steps, avatar, partyLogo, partySteps, mix, isLight, channelTile, openPeople, icon, emptyState } from "../ui.js";
 import { visibleParties, membersOf, personFromMember, intParam, no2 } from "./common.js";
 
 boot({ tabs: ["parties", "members", "policies", "channels", "schedule"], active: "party" }, (data, main) => {
@@ -15,13 +15,19 @@ boot({ tabs: ["parties", "members", "policies", "channels", "schedule"], active:
   const tone = isLight(c) ? "#17110f" : c; // readable accent on white
   document.title = `พรรค${p.name} · ${document.title.split("·").pop().trim()}`;
 
-  // party switcher
-  main.append(h("nav", { class: "no-scrollbar -mx-5 mb-6 flex gap-2 overflow-x-auto px-5 md:mx-0 md:flex-wrap md:overflow-visible md:px-0", "aria-label": "เลือกพรรค" },
+  // party switcher (on phones it scrolls sideways: bring the current party into view)
+  const switcher = h("nav", { class: "no-scrollbar -mx-5 mb-6 flex gap-2 overflow-x-auto px-5 md:mx-0 md:flex-wrap md:overflow-visible md:px-0", "aria-label": "เลือกพรรค" },
     ...parties.map((q) => h("a", { href: `party?id=${q.party_id}`, "aria-current": q === p ? "page" : null,
-      class: "inline-flex shrink-0 items-center gap-2 rounded-full border border-[#e6e6e6] bg-white px-4 py-2 text-sm font-medium transition hover:border-[#ccc] aria-[current=page]:border-transparent aria-[current=page]:text-white",
+      class: "inline-flex shrink-0 items-center gap-2 rounded-full border border-[#e6e6e6] bg-white py-1.5 pl-1.5 pr-2 text-sm font-medium transition hover:border-[#ccc] aria-[current=page]:border-transparent aria-[current=page]:text-white",
       style: q === p ? { "background-color": isLight(q.color) ? "#17110f" : q.color } : {} },
-      h("span", { class: "grid size-6 place-items-center rounded-full text-xs font-semibold text-white", style: { "background-color": q === p ? "rgba(255,255,255,.25)" : q.color }, text: String(q.number) }),
-      `พรรค${q.name}`))));
+      partyLogo(q, "size-7 ring-2"),
+      `พรรค${q.name}`,
+      h("span", { class: `rounded-full px-2 py-0.5 text-xs font-semibold ${q === p ? "bg-white/25" : "bg-[#f1f1f1] text-[#555]"}`, "aria-label": `หมายเลข ${q.number}`, text: String(q.number) }))));
+  main.append(switcher);
+  requestAnimationFrame(() => {
+    const cur = switcher.querySelector("[aria-current=page]");
+    if (cur && switcher.scrollWidth > switcher.clientWidth) switcher.scrollLeft = cur.offsetLeft - switcher.offsetLeft - 20;
+  });
 
   const members = membersOf(data, p.party_id);
   const people = members.map(personFromMember);
@@ -34,6 +40,7 @@ boot({ tabs: ["parties", "members", "policies", "channels", "schedule"], active:
   const stat = (big, label) => h("div", {}, h("p", { class: "font-head text-3xl font-semibold leading-none md:text-4xl", text: big }), h("p", { class: "mt-1.5 text-sm opacity-90", text: label }));
   main.append(pageHero({
     bg: c, colors: partySteps(c), big: true,
+    mark: partyLogo(p, "size-20 ring-4 shadow-lg md:size-28"),
     kicker: `พรรคหมายเลข ${p.number}`,
     title: `พรรค${p.name}`,
     sub: p.slogan ? `“${p.slogan}”` : p.about,

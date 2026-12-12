@@ -140,6 +140,25 @@ export function avatar(person, color = MAIN, cls = "size-16", folder = "candidat
   return wrap;
 }
 
+// Party mark: the logo from the sheet on a white circle (kept in colour — a logo is not a face),
+// or the party's short name on a circle of the party colour when there is no logo or it fails to load.
+// The white ring keeps the short-name circle visible on the party-colour heroes.
+export function partyLogo(p, cls = "size-12") {
+  const wrap = h("span", { class: `@container inline-grid shrink-0 place-items-center overflow-hidden rounded-full bg-white ring-white ${cls}` });
+  const fallback = () => {
+    wrap.style.backgroundColor = p.color;
+    wrap.replaceChildren(h("span", { class: `font-head text-[34cqw] font-semibold leading-none ${isLight(p.color) ? "text-ink" : "text-white"}`,
+      "aria-hidden": "true", text: p.short_name || initial(p.name) }));
+  };
+  if (p.logo_file) {
+    const img = h("img", { src: photoURL(p.logo_file), alt: "", loading: "lazy", decoding: "async",
+      crossorigin: "anonymous", referrerpolicy: "no-referrer", class: "size-full object-contain p-[12%]" });
+    img.addEventListener("error", fallback, { once: true });
+    wrap.append(img);
+  } else fallback();
+  return wrap;
+}
+
 /* ───────────────────────────── page shell ───────────────────────────── */
 const NAV = [["index", "ภาพรวม", "./"], ["party", "รายพรรค", "party"], ["council", "สภานักศึกษา", "council"],
   ["schedule", "กำหนดการ", "schedule"], ["news", "ประกาศ", "news"]];
@@ -214,11 +233,12 @@ export function subnav(track, current) {
         class: "-mb-px shrink-0 border-b-2 border-transparent pb-3 text-[15px] font-medium text-[#777] transition hover:text-ink aria-[current=page]:border-main aria-[current=page]:font-semibold aria-[current=page]:text-main", text: label }))));
 }
 
-export function pageHero({ kicker, title, sub, colors = JAZZ.slice(1, 5), bg = MAIN, extra = null, big = false }) {
+export function pageHero({ kicker, title, sub, colors = JAZZ.slice(1, 5), bg = MAIN, extra = null, big = false, mark = null }) {
   const ink = isLight(bg) ? "text-ink" : "text-white";
   return h("section", { class: `reveal relative isolate overflow-hidden rounded-[28px] ${ink} ${big ? "min-h-[300px]" : ""}`, style: { "background-color": bg } },
     steps({ size: big ? 520 : 420, colors, corner: "br", cls: `-z-10 ${big ? "-right-10 -bottom-24 w-[110%] max-w-[620px] md:w-[620px]" : "-right-6 -bottom-16 w-[80%] max-w-[480px] md:w-[480px]"}` }),
     h("div", { class: "relative p-7 md:p-12" },
+      mark ? h("div", { class: "mb-5" }, mark) : null,
       kicker ? h("p", { class: "text-sm font-medium opacity-90 md:text-base", text: kicker }) : null,
       h("h1", { class: `mt-2 font-head font-semibold leading-[1.15] [word-break:keep-all] ${big ? "text-4xl md:text-6xl" : "text-3xl md:text-5xl"}` },
         ...[].concat(title).map((line) => h("span", { class: "block", text: line }))),

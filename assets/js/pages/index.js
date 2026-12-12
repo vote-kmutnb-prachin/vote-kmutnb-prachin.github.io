@@ -1,4 +1,4 @@
-import { boot, h, subnav, pageHero, heading, card, arrowLink, steps, avatar, partySteps, isLight, timeline, newsItem, fmtDate, fmtLong, icon, emptyState, announceWhen } from "../ui.js";
+import { boot, h, subnav, pageHero, heading, card, arrowLink, steps, avatar, partyLogo, partySteps, isLight, timeline, newsItem, fmtDate, fmtLong, icon, emptyState, announceWhen } from "../ui.js";
 import { visibleParties, membersOf, inTrack } from "./common.js";
 
 boot({ tabs: ["parties", "members", "schedule", "announcements"], active: "index" }, (data, main) => {
@@ -49,6 +49,7 @@ boot({ tabs: ["parties", "members", "schedule", "announcements"], active: "index
     grid.append(h("a", { href: `party?id=${p.party_id}`, class: "reveal lift group flex flex-col overflow-hidden rounded-[24px] border border-[#ececec] bg-white" },
       h("div", { class: `relative isolate h-40 overflow-hidden p-6 ${ink}`, style: { "background-color": p.color } },
         steps({ size: 220, colors: partySteps(p.color), cls: "-z-10 -right-4 -bottom-10 size-[220px] transition duration-500 group-hover:scale-110 origin-bottom-right" }),
+        h("span", { class: "absolute right-6 top-6" }, partyLogo(p, "size-[72px] ring-4 shadow-md")),
         h("p", { class: "text-sm opacity-90", text: "พรรคหมายเลข" }),
         h("p", { class: "font-head text-6xl font-semibold leading-none", text: String(p.number) })),
       h("div", { class: "flex flex-1 flex-col p-6" },
