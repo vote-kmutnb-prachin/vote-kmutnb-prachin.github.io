@@ -102,8 +102,8 @@ def col(key, label, width, help="", rule="", req=False, kind="input", formula=No
     return dict(key=key, label=label, width=width, help=help, rule=rule, req=req, kind=kind, formula=formula)
 
 
-PHOTO_HELP = ("ชื่อไฟล์รูปในโฟลเดอร์ Drive รูปผู้สมัคร เช่น p1-01.jpg\n"
-              "ใช้ได้แค่ a-z ตัวเล็ก 0-9 และ - · เว้นว่าง = เว็บแสดงตัวอักษรแรกของชื่อแทนรูป")
+PHOTO_HELP = ("คลิกช่องนี้ › เมนู แทรก › รูปภาพ › แทรกรูปภาพในเซลล์ แล้วเลือกรูป (จากเครื่อง มือถือ หรือ Drive)\n"
+              "รูปหน้าตรง ระบบย่อให้เอง · เว้นว่าง = เว็บแสดงตัวอักษรแรกของชื่อแทนรูป")
 PARTY_HELP = "เลือกพรรคจากรายการ (รายการมาจากแท็บ พรรค — กรอกแท็บนั้นก่อน)"
 LAYOUT = {
     "settings": [
@@ -134,22 +134,22 @@ LAYOUT = {
     "parties": [
         col("number", "หมายเลขพรรค", 12, "หมายเลขบนบัตรเลือกตั้ง", "int:1-20", True),
         col("name", "ชื่อพรรค", 24, "ไม่ต้องมีคำว่า พรรค · ห้ามซ้ำกัน · ชื่อนี้จะไปขึ้นเป็นตัวเลือกในแท็บอื่น", "unique", True),
-        col("short_name", "ชื่อย่อ", 10, "2–3 ตัวอักษร ใช้ในวงกลมโลโก้ถ้าไม่มีไฟล์โลโก้"),
+        col("short_name", "ชื่อย่อ", 10, "2–3 ตัวอักษร ใช้ในวงกลมสีพรรคถ้าไม่มีโลโก้"),
         col("color", "สีพรรค", 12, "เลือกจากรายการ หรือพิมพ์รหัสสีเอง เช่น #2456D6 — ช่องจะเปลี่ยนเป็นสีนั้นให้ดู", "color", True),
         col("slogan", "สโลแกน", 36, "ไม่เกินประมาณ 60 ตัวอักษร"),
         col("about", "แนะนำพรรค", 48, "แนะนำพรรคสั้น ๆ"),
-        col("logo_file", "ไฟล์โลโก้", 16, "ชื่อไฟล์โลโก้ในโฟลเดอร์ Drive รูปผู้สมัคร เช่น party-1.png · เว้นว่างได้", "file"),
+        col("logo_file", "โลโก้", 10, "แทรกรูปในช่อง เหมือนช่อง รูป ของผู้สมัคร · ใช้ PNG พื้นใส ได้ · เว้นว่าง = ใช้ชื่อย่อในวงกลมสีพรรค", "photo"),
         col("visible", "แสดงบนเว็บ", 12, "ซ่อน = ยังไม่ขึ้นเว็บ (ข้อมูลยังอยู่ในชีท)", "list:visibility", True),
         col("party_id", "รหัสพรรค", 8, kind="auto", formula="=IF(COUNTA($A{r}:$H{r})=0,\"\",ROW()-2)"),
     ],
     "members": [
         col("party_name", "พรรค", 22, PARTY_HELP, "party", True, kind="info"),
         col("order", "ลำดับในพรรค", 11, "1 = รองนายกองค์การนักศึกษา แล้วเรียงตามบัตร", "int:1-15", True),
-        col("position", "ตำแหน่ง", 40, rule="list:positions", req=True),
+        col("position", "ตำแหน่ง", 44, rule="list:positions", req=True),
         col("name", "ชื่อ-นามสกุล", 24, "ไม่ต้องมีคำนำหน้า", req=True),
-        col("faculty", "คณะ", 30, "รายการมาจากแท็บ คณะ", "faculty", True),
+        col("faculty", "คณะ", 36, "รายการมาจากแท็บ คณะ", "faculty", True),
         col("year", "ชั้นปี", 8, rule="int:1-8", req=True),
-        col("photo_file", "ไฟล์รูป", 16, PHOTO_HELP, "file"),
+        col("photo_file", "รูป", 10, PHOTO_HELP, "photo"),
         col("intro", "แนะนำตัว", 40, "แนะนำตัวสั้น ๆ"),
         col("party_id", "พรรค", 8, kind="auto", formula=PARTY_LOOKUP),
     ],
@@ -170,9 +170,9 @@ LAYOUT = {
     "council": [
         col("number", "เบอร์ผู้สมัคร", 11, "หมายเลขบนบัตร ห้ามซ้ำ", "int:1-60,unique", True),
         col("name", "ชื่อ-นามสกุล", 24, "ไม่ต้องมีคำนำหน้า", req=True),
-        col("faculty", "คณะ", 30, "รายการมาจากแท็บ คณะ", "faculty", True),
+        col("faculty", "คณะ", 36, "รายการมาจากแท็บ คณะ", "faculty", True),
         col("year", "ชั้นปี", 8, rule="int:1-8", req=True),
-        col("photo_file", "ไฟล์รูป", 16, PHOTO_HELP, "file"),
+        col("photo_file", "รูป", 10, PHOTO_HELP, "photo"),
         col("slogan", "คำขวัญ", 34, "สั้น ๆ 1 บรรทัด"),
         col("intro", "แนะนำตัว", 40, "แนะนำตัวสั้น ๆ"),
     ],
@@ -367,10 +367,6 @@ def validation(rule, cell, rng):
         elif r == "url":
             dv = DataValidation(type="custom", formula1=f'=OR({cell}="",LEFT({cell},8)="https://")', allow_blank=True)
             dv.error = "ลิงก์ต้องขึ้นต้นด้วย https://"
-        elif r == "file":
-            dv = DataValidation(type="custom", formula1=(
-                f'=OR({cell}="",REGEXMATCH({cell},"^[a-z0-9][a-z0-9-]*\\.(jpg|jpeg|png|webp)$"))'), allow_blank=True)
-            dv.error = "ชื่อไฟล์ใช้ได้แค่ a-z ตัวเล็ก 0-9 และ - แล้วลงท้าย .jpg .png หรือ .webp เช่น p1-01.jpg"
         elif r == "unique":
             letter = "".join(ch for ch in cell if ch.isalpha())
             dv = DataValidation(type="custom", formula1=f"=COUNTIF(${letter}${FIRST}:${letter}${MAX_ROWS},{cell})=1", allow_blank=True)
@@ -409,15 +405,18 @@ def data_tab(wb, tab, records):
     ws = wb.create_sheet(TAB_NAMES[tab])
     cols = LAYOUT[tab]
     header(ws, cols)
+    photos = any(c["rule"] == "photo" for c in cols)
     for j, c in enumerate(cols, 1):
         letter = get_column_letter(j)
         for dv in validation(c["rule"], f"{letter}{FIRST}", f"{letter}{FIRST}:{letter}{MAX_ROWS}"):
             ws.add_data_validation(dv)
+        free_text = not c["rule"] and c["width"] >= 30  # dropdown values stay on one line
         for r in range(FIRST, MAX_ROWS + 1):
             cell = ws.cell(r, j)
             cell.font = font()
             cell.border = BOTTOM
-            cell.alignment = Alignment(vertical="center", wrap_text=c["width"] >= 30)
+            cell.alignment = Alignment(vertical="center", wrap_text=free_text,
+                                       horizontal="center" if c["rule"] == "photo" else None)
             if c["rule"].startswith("date") or c["key"] == "date":
                 cell.number_format = "dd/mm/yyyy"
             if c["formula"]:
@@ -432,6 +431,9 @@ def data_tab(wb, tab, records):
             if c["key"] == "color" and v:
                 cell.fill = fill(v.lstrip("#"))
                 cell.font = font(color=text_on(v))
+    if photos:  # rows tall enough to see the face in the photo cell
+        for r in range(FIRST, MAX_ROWS + 1):
+            ws.row_dimensions[r].height = 56
     # banding on every column except the party colour, which shows the colour itself
     plain = [get_column_letter(j) for j, c in enumerate(cols, 1) if c["key"] != "color"]
     ws.conditional_formatting.add(" ".join(f"{L}{FIRST}:{L}{MAX_ROWS}" for L in plain), FormulaRule(formula=["ISEVEN(ROW())"], fill=fill(BAND)))
@@ -521,7 +523,7 @@ def guide_tab(ws):
     heading(5, "ทำงาน 3 ขั้น")
     steps = [
         ("1", "กรอกข้อมูล", "เลือกแท็บด้านล่าง แล้วกรอกทีละแถว\nหัวตารางสีแดง = ต้องกรอก\nช่องที่มีลูกศร ▾ = กดเลือกจากรายการ"),
-        ("2", "ใส่รูป (ถ้ามี)", "อัปโหลดรูปลงโฟลเดอร์ Drive รูปผู้สมัคร\nแล้วพิมพ์ชื่อไฟล์ในช่อง ไฟล์รูป\nเช่น p1-01.jpg"),
+        ("2", "ใส่รูป (ถ้ามี)", "คลิกช่อง รูป ของผู้สมัคร\nเมนู แทรก › รูปภาพ › แทรกรูปภาพในเซลล์\nเลือกรูปจากเครื่อง มือถือ หรือ Drive"),
         ("3", "กดเผยแพร่", "เมนู กกต. › เผยแพร่ขึ้นเว็บ\nถ้ามีช่องผิด ระบบจะบอกแท็บ แถว และช่องที่ต้องแก้\nเว็บยังแสดงข้อมูลเดิมจนกว่าจะแก้ครบ"),
     ]
     for i, (num, title, body) in enumerate(steps):
@@ -603,6 +605,7 @@ def guide_tab(ws):
     rules = [
         "ห้ามเปลี่ยนชื่อแท็บ และห้ามแก้แถวหัวตาราง (ระบบใช้หาข้อมูล)",
         "1 แถว = 1 รายการ · ห้ามรวมเซลล์",
+        "รูปต้องอยู่ในช่อง (แทรกรูปภาพในเซลล์) — รูปที่วางลอยทับตาราง ระบบจะไม่ส่งขึ้นเว็บ",
         "แชร์ไฟล์นี้ให้เฉพาะกรรมการ กกต. · ห้ามแชร์แบบ ทุกคนที่มีลิงก์",
         f"รหัสนักศึกษาและเบอร์โทร ใส่ได้แค่แท็บ {PRIVATE} เท่านั้น",
         "ชื่อในไฟล์ตั้งต้นเป็นข้อมูลสมมติ ลบแล้วกรอกของจริงได้เลย",

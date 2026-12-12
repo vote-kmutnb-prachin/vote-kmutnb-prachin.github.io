@@ -12,7 +12,9 @@
  *   PUBLISH_URL      https://<project ref>.supabase.co/functions/v1/data/api/publish
  *                    (เซิร์ฟเวอร์ข้อมูล ไม่ใช่ที่อยู่หน้าเว็บ — ดู SETUP.md)
  *   PUBLISH_SECRET   คีย์ลับ (อย่างน้อย 32 ตัวอักษร) ต้องตรงกับ PUBLISH_SECRET ที่ตั้งใน Supabase
- *   PHOTO_FOLDER_ID  ID ของโฟลเดอร์ Drive ที่เก็บรูปผู้สมัคร (ส่วนท้ายของลิงก์โฟลเดอร์)
+ *
+ * รูปผู้สมัครและโลโก้: แทรกลงในช่องรูปของชีทเลย (แทรก > รูปภาพ > แทรกรูปภาพในเซลล์)
+ * ตอนเผยแพร่ ระบบให้ Google ย่อรูปเหลือ 400 px และแปลงเป็น WebP (ไม่มีข้อมูลกล้อง/GPS ติดไป)
  */
 
 // Keep in sync with assets/js/schema.js (tests/receiver.test.mjs checks this).
@@ -35,7 +37,10 @@ var TAB_NAMES = {
 };
 var LABELS = {}; // tab → { key: Thai header } of the sheet being published (filled by readTab_)
 var HEX = /^#[0-9a-fA-F]{6}$/;
-var PHOTO_SIZE = 400; // px, longest side — Drive resizes and re-encodes (drops camera metadata).
+// Size option for an in-cell image's Google-hosted copy: 400 px on the longest side, re-encoded
+// as WebP (keeps logo transparency, drops camera metadata).
+var PHOTO_SIZE = "=s400-rw";
+var PHOTO_WHERE = {}; // photo name sent → where it is in the sheet, for messages
                       // 400 is sharp at the sizes the site shows and keeps first visits light
                       // (the free data plan counts every byte sent to new visitors).
 
@@ -80,15 +85,13 @@ function textOn_(hex) {
 
 function props_() {
   var p = PropertiesService.getScriptProperties();
-  return { url: p.getProperty("PUBLISH_URL") || "", secret: p.getProperty("PUBLISH_SECRET") || "", folder: p.getProperty("PHOTO_FOLDER_ID") || "" };
+  return { url: p.getProperty("PUBLISH_URL") || "", secret: p.getProperty("PUBLISH_SECRET") || "" };
 }
 
 function checkSetup() {
   var ui = SpreadsheetApp.getUi(), c = props_(), msg = [];
   msg.push(/^https:\/\/[^\/?#]+(\/[\w.-]+)*\/api\/publish$/.test(c.url) ? "✓ PUBLISH_URL" : "✗ PUBLISH_URL ต้องเป็น https://…/api/publish (ดู SETUP.md)");
   msg.push(c.secret.length >= 32 ? "✓ PUBLISH_SECRET" : "✗ PUBLISH_SECRET สั้นเกินไป (อย่างน้อย 32 ตัว)");
-  try { msg.push(c.folder ? "✓ โฟลเดอร์รูป: " + DriveApp.getFolderById(c.folder).getName() : "– ยังไม่ตั้ง PHOTO_FOLDER_ID (ถ้าไม่มีรูปก็ไม่เป็นไร)"); }
-  catch (e) { msg.push("✗ เปิดโฟลเดอร์รูปไม่ได้ — ตรวจ PHOTO_FOLDER_ID และสิทธิ์เข้าถึง"); }
   var missing = Object.keys(PUBLIC).filter(function (t) { return t !== "faculties" && !findSheet_(t); })
     .map(function (t) { return TAB_NAMES[t]; });
   msg.push(missing.length ? "✗ ไม่พบแท็บ: " + missing.join(", ") : "✓ แท็บครบ");
@@ -104,13 +107,13 @@ function publish() {
     if (!c.url || c.secret.length < 32) { ui.alert("ยังตั้งค่าไม่ครบ — เมนู กกต. > ตรวจการตั้งค่า"); return; }
     if (ui.alert("เผยแพร่ขึ้นเว็บ", "ข้อมูลในไฟล์นี้จะขึ้นเว็บทันทีหลังตรวจผ่าน ดำเนินการต่อ?", ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
 
-    var tabs = {}, problems = [];
+    var tabs = {}, images = [], problems = [];
     Object.keys(PUBLIC).forEach(function (t) {
       var sh = findSheet_(t);
       if (!sh) { if (t !== "faculties") problems.push("ไม่พบแท็บ " + TAB_NAMES[t]); return; }
-      tabs[t] = readTab_(sh, t, PUBLIC[t], problems);
+      tabs[t] = readTab_(sh, t, PUBLIC[t], problems, images);
     });
-    var photos = problems.length ? {} : collectPhotos_(tabs, c.folder, problems);
+    var photos = problems.length ? {} : collectPhotos_(tabs, images, problems);
     if (problems.length) { ui.alert("ยังเผยแพร่ไม่ได้", problems.slice(0, 20).join("\n"), ui.ButtonSet.OK); return; }
 
     var body = JSON.stringify({ schema_version: "1", tabs: tabs, photos: photos });
@@ -143,7 +146,7 @@ function publish() {
 // holds the Thai headers: it is sent as an empty row (skipped by the server) and its text is kept
 // for translate_. Tabs named by key are the first template (data from row 2). Empty rows stay in
 // place, so the server's "แถว N" is the row number people see in the sheet.
-function readTab_(sh, tab, cols, problems) {
+function readTab_(sh, tab, cols, problems, images) {
   var values = sh.getDataRange().getDisplayValues();
   var keys = (values[0] || []).map(function (h) { return String(h).trim(); });
   var labelRow = sh.getName() === TAB_NAMES[tab] && values.length > 1 ? 1 : -1;
@@ -159,14 +162,42 @@ function readTab_(sh, tab, cols, problems) {
   for (var r = 1; r < values.length; r++) {
     rows.push(idx.map(function (i) { return i < 0 || r === labelRow ? "" : String(values[r][i]); }));
   }
+  if (PHOTO_COLS[tab]) readImages_(sh, tab, rows, cols.indexOf(PHOTO_COLS[tab]), idx, labelRow, problems, images || []);
   while (rows.length > 1 && rows[rows.length - 1].join("").trim() === "") rows.pop();
   return rows;
+}
+
+// Photo cells hold images inserted into the cell. Each is queued for collectPhotos_, which puts
+// the photo's name in the cell. Text, or an image floating over the grid, is a problem to fix.
+function readImages_(sh, tab, rows, k, idx, labelRow, problems, images) {
+  var i = idx[k];
+  if (i < 0) return;
+  var where = function (r) { return "แท็บ " + sh.getName() + " แถว " + (r + 1); };
+  var label = "“" + LABELS[tab][PHOTO_COLS[tab]] + "”";
+  var raw = sh.getRange(1, i + 1, rows.length, 1).getValues();
+  for (var r = 1; r < rows.length; r++) {
+    if (r === labelRow) continue;
+    var v = raw[r][0];
+    if (v && typeof v === "object" && typeof v.getContentUrl === "function") {
+      images.push({ tab: tab, row: r, col: k, image: v, where: where(r) });
+      rows[r][k] = "(รูป)"; // not blank, so the row is kept until collectPhotos_ names it
+      continue;
+    }
+    if (rows[r][k].trim() !== "") {
+      problems.push(where(r) + ": ช่อง " + label + " ต้องเป็นรูป — คลิกช่องนั้น แล้วเมนู แทรก › รูปภาพ › แทรกรูปภาพในเซลล์");
+    }
+    rows[r][k] = "";
+  }
+  (sh.getImages ? sh.getImages() : []).forEach(function (img) {
+    var r = img.getAnchorCell().getRow() - 1;
+    if (r > Math.max(labelRow, 0)) problems.push(where(r) + ": มีรูปวางลอยบนตาราง — คลิกรูป › ⋮ › วางรูปภาพในเซลล์ที่เลือก (ให้รูปอยู่ในช่อง " + label + ")");
+  });
 }
 
 // The server names tabs and columns by system key ("members แถว 5: ค่าใน year ไม่ถูกต้อง");
 // say it with the names people see in the sheet ("แท็บ ผู้สมัครพรรค แถว 5: ช่อง “ชั้นปี” ไม่ถูกต้อง").
 function translate_(msg) {
-  msg = String(msg).replace(/^ไม่พบแท็บ ([a-z_]+) /, function (all, t) { return TAB_NAMES[t] ? "ไม่พบแท็บ " + TAB_NAMES[t] + " " : all; });
+  msg = String(msg).replace(/^รูป (img-[0-9a-f]+\.\w+): /, function (all, n) { return PHOTO_WHERE[n] ? "รูปใน " + PHOTO_WHERE[n].join(", ") + ": " : all; }).replace(/^ไม่พบแท็บ ([a-z_]+) /, function (all, t) { return TAB_NAMES[t] ? "ไม่พบแท็บ " + TAB_NAMES[t] + " " : all; });
   var m = /^(?:แท็บ )?([a-z_]+)((?: แถว \d+)?:.*)$/.exec(msg);
   if (!m || !TAB_NAMES[m[1]]) return msg;
   var labels = LABELS[m[1]] || {};
@@ -177,38 +208,31 @@ function translate_(msg) {
   return "แท็บ " + TAB_NAMES[m[1]] + rest;
 }
 
-function collectPhotos_(tabs, folderId, problems) {
-  var names = {};
-  Object.keys(PHOTO_COLS).forEach(function (t) {
-    var table = tabs[t]; if (!table) return;
-    var col = table[0].indexOf(PHOTO_COLS[t]);
-    for (var r = 1; r < table.length; r++) { var n = table[r][col].trim(); if (n) names[n] = true; }
-  });
-  var list = Object.keys(names);
-  if (!list.length) return {};
-  if (!folderId) { problems.push("มีชื่อไฟล์รูปในชีท แต่ยังไม่ได้ตั้ง PHOTO_FOLDER_ID"); return {}; }
-  var folder = DriveApp.getFolderById(folderId), out = {};
-  list.forEach(function (name) {
-    var it = folder.getFilesByName(name);
-    if (!it.hasNext()) { problems.push("ไม่พบรูป " + name + " ในโฟลเดอร์"); return; }
-    var file = it.next();
-    if (it.hasNext()) { problems.push("มีรูปชื่อ " + name + " ซ้ำกันในโฟลเดอร์"); return; }
-    try { out[name] = Utilities.base64Encode(resized_(file)); }
-    catch (e) { problems.push("อ่านรูป " + name + " ไม่ได้: " + e.message); }
-  });
-  return out;
-}
-
-// Drive's thumbnail service returns a resized, re-encoded copy. Falls back to the original file.
-function resized_(file) {
-  var meta = Drive.Files.get(file.getId(), { fields: "thumbnailLink" });
-  if (meta.thumbnailLink) {
-    var link = meta.thumbnailLink.replace(/=s\d+$/, "") + "=s" + PHOTO_SIZE;
-    var res = UrlFetchApp.fetch(link, { headers: { Authorization: "Bearer " + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
-    if (res.getResponseCode() === 200) return res.getContent();
+// Fetches Google's resized copy of every queued image (20 at a time) and names each by its
+// content, so the same photo in two rows is sent once.
+function collectPhotos_(tabs, images, problems) {
+  var photos = {};
+  PHOTO_WHERE = {};
+  for (var i = 0; i < images.length; i += 20) {
+    var batch = images.slice(i, i + 20).filter(function (it) {
+      it.url = String(it.image.getContentUrl() || "").replace(/=s\d+[\w-]*/, PHOTO_SIZE);
+      if (/^https:\/\//.test(it.url)) return true;
+      problems.push(it.where + ": อ่านรูปไม่ได้ ลองลบรูปแล้วแทรกใหม่");
+      return false;
+    });
+    var responses = UrlFetchApp.fetchAll(batch.map(function (it) { return { url: it.url, muteHttpExceptions: true }; }));
+    responses.forEach(function (res, j) {
+      var it = batch[j];
+      if (res.getResponseCode() !== 200) { problems.push(it.where + ": อ่านรูปไม่ได้ ลองลบรูปแล้วแทรกใหม่"); return; }
+      var bytes = res.getContent();
+      var ext = { "image/png": "png", "image/jpeg": "jpg" }[res.getBlob().getContentType()] || "webp";
+      var name = "img-" + hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, bytes)).slice(0, 24) + "." + ext;
+      if (!photos[name]) photos[name] = Utilities.base64Encode(bytes);
+      (PHOTO_WHERE[name] = PHOTO_WHERE[name] || []).push(it.where);
+      tabs[it.tab][it.row][it.col] = name;
+    });
   }
-  if (file.getSize() > 3 * 1024 * 1024) throw new Error("ไฟล์ใหญ่เกิน 3 MB");
-  return file.getBlob().getBytes();
+  return photos;
 }
 
 function hex_(bytes) {
