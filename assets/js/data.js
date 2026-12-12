@@ -6,10 +6,12 @@ import { SCHEMA_VERSION, settingsMap, validateTab } from "./schema.js";
 
 const MAX_BYTES = 1_000_000;
 const TIMEOUT_MS = 10_000;
-const KEY = (tab) => `so-election:v${SCHEMA_VERSION}:${CONFIG.mode}:${tab}`;
+// sample mode only: ?sample=many | ?sample=empty previews layouts with other data sets
+const SAMPLE = CONFIG.mode === "sheet" ? "" : ({ many: "sample-many", empty: "sample-empty" }[new URLSearchParams(location.search).get("sample")] || "sample");
+const KEY = (tab) => `so-election:v${SCHEMA_VERSION}:${CONFIG.mode}${SAMPLE ? `:${SAMPLE}` : ""}:${tab}`;
 
 function sourceURL(tab) {
-  if (CONFIG.mode !== "sheet") return new URL(`data/sample/${tab}.csv`, document.baseURI).href;
+  if (CONFIG.mode !== "sheet") return new URL(`data/${SAMPLE}/${tab}.csv`, document.baseURI).href;
   const id = CONFIG.publishId;
   const gid = CONFIG.gids[tab];
   if (!/^2PACX-[A-Za-z0-9_-]{20,}$/.test(id) || !/^\d{1,12}$/.test(String(gid))) {

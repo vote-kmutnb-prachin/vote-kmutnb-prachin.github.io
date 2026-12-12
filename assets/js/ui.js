@@ -379,3 +379,40 @@ function skeleton() {
   return h("div", { class: "flex flex-col gap-6", "aria-busy": "true", "aria-label": "กำลังโหลด" },
     bar("h-10 w-72"), bar("h-64 w-full rounded-[28px]"), h("div", { class: "grid gap-4 md:grid-cols-3" }, bar("h-48"), bar("h-48"), bar("h-48")));
 }
+
+/* ───────────────────────────── empty state (before candidates are announced) ───────────────────────────── */
+// When the list will be announced, read from the schedule step that mentions "ประกาศรายชื่อ".
+export function announceWhen(schedule = []) {
+  const step = schedule.find((r) => r.title.includes("ประกาศรายชื่อ"));
+  if (!step) return "";
+  return step.date ? fmtLong(step.date) : step.date_text || "";
+}
+
+export function emptyState({ title, sub, settings = {}, schedule = [], track = "exec", ghost = "พรรค", ghosts = 3 }) {
+  const when = announceWhen(schedule);
+  const btn = (href, label, solid, ext) => h("a", { href, ...(ext ? { target: "_blank", rel: "noopener noreferrer" } : {}),
+    class: `inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition hover:-translate-y-0.5 ${solid ? "bg-main text-white hover:shadow-lg" : "border border-[#e3caca] bg-white text-ink hover:border-main"}` },
+    label, icon(ext ? "external" : "arrow", "size-4"));
+  const ghostCard = (i) => h("div", { class: "reveal overflow-hidden rounded-[24px] border-2 border-dashed border-[#efd3d3] bg-white" },
+    h("div", { class: "relative isolate h-28 overflow-hidden bg-[#fbf1f1] p-5" },
+      steps({ size: 160, colors: ["#f6dede", "#f9e8e8", "#fcf3f3"], cls: "-z-10 -right-4 -bottom-8 size-[160px]" }),
+      h("p", { class: "text-xs text-[#c49a9a]", text: `${ghost}หมายเลข` }),
+      h("p", { class: "font-head text-5xl font-semibold leading-none text-[#e7c3c3]", text: "?" })),
+    h("div", { class: "flex flex-col gap-2.5 p-5" },
+      h("span", { class: "h-4 w-2/3 rounded-full bg-[#f4eaea]" }), h("span", { class: "h-3 w-1/2 rounded-full bg-[#f7f0f0]" }),
+      h("span", { class: "mt-2 flex items-center gap-3" }, h("span", { class: "size-10 rounded-full bg-[#f4eaea]" }), h("span", { class: "h-3 w-24 rounded-full bg-[#f7f0f0]" }))),
+  );
+  return h("div", { class: "flex flex-col gap-5" },
+    h("div", { class: "reveal relative isolate overflow-hidden rounded-[28px] bg-soft p-7 md:p-12" },
+      steps({ size: 340, colors: ["#f3c9c9", "#f7dada", "#fae9e9"], cls: "-z-10 -right-10 -bottom-20 size-[260px] md:size-[340px]" }),
+      h("span", { class: "relative inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-semibold text-main" },
+        h("span", { class: "size-2 animate-pulse rounded-full bg-main" }), when ? `ประกาศรายชื่อ ${when}` : "รอ กกต. ประกาศรายชื่อ"),
+      h("h3", { class: "mt-4 max-w-xl font-head text-3xl font-semibold leading-tight text-ink md:text-4xl", text: title }),
+      h("p", { class: "mt-3 max-w-xl text-pretty text-[#6b4f4f]", text: sub }),
+      h("div", { class: "mt-7 flex flex-wrap gap-3" },
+        settings.apply_status ? btn("apply.html", "วิธีสมัคร", true) : null,
+        btn(track === "council" ? "schedule.html?track=council" : "schedule.html", "ดูกำหนดการ", false),
+        settings.ect_facebook_url ? btn(settings.ect_facebook_url, "ติดตามเพจ กกต.", false, true) : null)),
+    ghosts ? h("div", { class: "grid gap-4 sm:grid-cols-2 lg:grid-cols-3", "aria-hidden": "true" },
+      ...Array.from({ length: ghosts }, (_, i) => h("div", { class: ["", "hidden sm:block", "hidden lg:block"][Math.min(i, 2)] }, ghostCard(i)))) : null);
+}

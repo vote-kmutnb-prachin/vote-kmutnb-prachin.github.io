@@ -364,7 +364,35 @@ def build_csv(data, folder):
                 w.writerow([to_text(v) for v in r])
 
 
+def rows_many():
+    """7 parties — to check layouts beyond 3 (dev only, made up)."""
+    import itertools
+    d = rows()
+    first = ["อนันต์", "บุษบา", "ชัยวัฒน์", "ดารุณี", "เอกชัย", "ฟ้าใส", "กานต์", "หทัย", "อิทธิพล", "จันทร์เพ็ญ", "คมสัน", "ลลิตา"]
+    last = ["ใจดี", "ทองคำ", "ศรีสวัสดิ์", "บุญมี", "แก้วกาญจน์", "สุขสันต์", "พรหมวงศ์"]
+    extra = [(4, "รักษ์ปราจีน", "#7c3aed", "ปราจีนสะอาด ปลอดภัย"), (5, "ก้าวใหม่", "#db2777", "เริ่มใหม่ไปด้วยกัน"),
+             (6, "พลังเกษตร", "#65a30d", "จากไร่สู่มหาวิทยาลัย"), (7, "ดาวรุ่ง", "#0891b2", "ฝันให้ไกล ไปให้ถึง")]
+    for pid, name, color, slogan in extra:
+        d["parties"].append([pid, pid, name, name[:2], slogan, color, "", "", "แสดง"])
+        names = [f"{first[(i + pid) % 12]} {last[(i * 3 + pid) % 7]}" for i in range(12 if pid % 2 else 10)]
+        d["members"] += [[pid, i + 1, POSITIONS[min(i, 9)], n, FACULTIES[(i + pid) % 3], 1 + (i + pid) % 4, "", ""] for i, n in enumerate(names)]
+        d["policies"] += [[pid, i + 1, t, ""] for i, t in enumerate(POLICIES[1 + pid % 3][:3])]
+        d["channels"] += [[pid, pl, f"@{name[:3]}.pb", u] for pl, u in itertools.islice(
+            [("Facebook", "https://www.facebook.com/"), ("Instagram", "https://www.instagram.com/"), ("TikTok", "https://www.tiktok.com/"), ("YouTube", "https://www.youtube.com/")], pid % 4 + 1)]
+    return d
+
+
+def rows_empty():
+    """Before candidates are announced: no parties, no council (dev only)."""
+    d = rows()
+    for k in ("parties", "members", "policies", "channels", "council"):
+        d[k] = []
+    return d
+
+
 if __name__ == "__main__":
+    build_csv(rows_many(), ROOT / "data" / "sample-many")
+    build_csv(rows_empty(), ROOT / "data" / "sample-empty")
     data = rows()
     out = ROOT / "template" / "so-election-template.xlsx"
     build_xlsx(data, out)

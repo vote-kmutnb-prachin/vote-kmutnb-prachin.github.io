@@ -1,7 +1,7 @@
-import { boot, h, subnav, pageHero, card, steps, avatar, openPeople, MAIN, JAZZ } from "../ui.js";
+import { boot, h, subnav, pageHero, steps, avatar, openPeople, emptyState, MAIN, JAZZ } from "../ui.js";
 import { facShort, personFromCouncil, intParam, no2 } from "./common.js";
 
-boot({ tabs: ["council"], active: "council" }, (data, main) => {
+boot({ tabs: ["council", "schedule"], active: "council" }, (data, main) => {
   const list = [...data.council].sort((a, b) => a.number - b.number);
   const facs = [...new Set(list.map((c) => c.faculty))];
   let current = intParam("fac");
@@ -10,9 +10,13 @@ boot({ tabs: ["council"], active: "council" }, (data, main) => {
   main.append(subnav("council", "list"), pageHero({
     kicker: `การเลือกตั้งสมาชิกสภานักศึกษา ${data.settings.academic_year || ""}`.trim(),
     title: "ผู้สมัครสมาชิกสภานักศึกษา",
-    sub: `สมัครแบบบุคคล ไม่สังกัดพรรค · ${list.length} คน · เรียงตามหมายเลข`,
+    sub: list.length ? `สมัครแบบบุคคล ไม่สังกัดพรรค · ${list.length} คน · เรียงตามหมายเลข` : "สมัครแบบบุคคล ไม่สังกัดพรรค",
   }));
-  if (!list.length) { main.append(card("mt-8 p-8 text-center text-[#666]", "ยังไม่มีรายชื่อผู้สมัคร — รอประกาศจาก กกต.")); return; }
+  if (!list.length) {
+    main.append(h("div", { class: "mt-10" }, emptyState({ title: "ยังไม่มีผู้สมัครสภาที่ประกาศรายชื่อ", sub: "รายชื่อทั้งหมดจะเรียงตามหมายเลข กรองตามคณะได้ และกดดูประวัติแต่ละคนได้ หลัง กกต. ประกาศ",
+      settings: data.settings, schedule: data.schedule, track: "council", ghost: "เบอร์" })));
+    return;
+  }
 
   const chips = h("div", { class: "mt-8 flex flex-wrap gap-2", role: "group", "aria-label": "กรองตามคณะ" });
   const grid = h("div", { class: "mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4", "aria-live": "polite" });

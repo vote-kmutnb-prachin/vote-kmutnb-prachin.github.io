@@ -1,11 +1,12 @@
-import { boot, h, subnav, pageHero, heading, card, steps, avatar, partySteps, mix, isLight, channelTile, openPeople, icon } from "../ui.js";
+import { boot, h, subnav, pageHero, heading, steps, avatar, partySteps, mix, isLight, channelTile, openPeople, icon, emptyState } from "../ui.js";
 import { visibleParties, membersOf, personFromMember, intParam, no2 } from "./common.js";
 
-boot({ tabs: ["parties", "members", "policies", "channels"], active: "party" }, (data, main) => {
+boot({ tabs: ["parties", "members", "policies", "channels", "schedule"], active: "party" }, (data, main) => {
   const parties = visibleParties(data);
   main.append(subnav("exec", "party"));
   if (!parties.length) {
-    main.append(card("p-8 text-center text-[#666]", "ยังไม่มีรายชื่อพรรค — รอประกาศจาก กกต."));
+    main.append(emptyState({ title: "ยังไม่มีพรรคที่ประกาศรายชื่อ", sub: "หน้านี้จะแสดงรายละเอียดของแต่ละพรรค — ผู้สมัครทั้งทีม นโยบาย และช่องทางหาเสียง — หลัง กกต. ประกาศรายชื่อ",
+      settings: data.settings, schedule: data.schedule }));
     return;
   }
   const want = intParam("id");
@@ -15,7 +16,7 @@ boot({ tabs: ["parties", "members", "policies", "channels"], active: "party" }, 
   document.title = `พรรค${p.name} · ${document.title.split("·").pop().trim()}`;
 
   // party switcher
-  main.append(h("nav", { class: "no-scrollbar -mx-5 mb-6 flex gap-2 overflow-x-auto px-5 md:mx-0 md:px-0", "aria-label": "เลือกพรรค" },
+  main.append(h("nav", { class: "no-scrollbar -mx-5 mb-6 flex gap-2 overflow-x-auto px-5 md:mx-0 md:flex-wrap md:overflow-visible md:px-0", "aria-label": "เลือกพรรค" },
     ...parties.map((q) => h("a", { href: `party.html?id=${q.party_id}`, "aria-current": q === p ? "page" : null,
       class: "inline-flex shrink-0 items-center gap-2 rounded-full border border-[#e6e6e6] bg-white px-4 py-2 text-sm font-medium transition hover:border-[#ccc] aria-[current=page]:border-transparent aria-[current=page]:text-white",
       style: q === p ? { "background-color": isLight(q.color) ? "#17110f" : q.color } : {} },
