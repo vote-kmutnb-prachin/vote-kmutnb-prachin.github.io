@@ -192,7 +192,7 @@ function header(settings, active, track) {
   return h("header", { class: "sticky top-0 z-40 bg-main text-white shadow-[0_1px_0_rgba(0,0,0,.08)]" },
     h("div", { class: "mx-auto flex h-16 max-w-[1240px] items-center gap-2 px-5 md:h-[72px] md:gap-4 md:px-8" },
       h("a", { href: "./", class: "flex min-w-0 items-center gap-3" },
-        logos("size-9 md:size-11", true),
+        logo("size-9 md:size-11"),
         h("span", { class: "min-w-0 leading-tight" },
           h("span", { class: "block truncate font-head text-base font-semibold sm:text-lg md:text-xl", text: settings.site_title || "เลือกตั้งนักศึกษา" }),
           h("span", { class: "block truncate text-xs text-white/80", text: settings.org_name || "" }))),
@@ -201,19 +201,16 @@ function header(settings, active, track) {
     panel);
 }
 
-// SO + student council marks, side by side (same height, both round).
-// tight: overlap them on phones so the site name keeps its width in the header.
-function logos(size, tight = false) {
-  const img = (src, alt, cls) => h("img", { src, alt, width: "64", height: "64", decoding: "async", class: `${size} shrink-0 rounded-full ${cls}` });
-  return h("span", { class: `flex shrink-0 items-center ${tight ? "-space-x-2 md:space-x-0 md:gap-1.5" : "gap-1.5"}` },
-    img("assets/img/so-logo.webp", "ตราองค์การนักศึกษา", "bg-white object-contain p-0.5"),
-    img("assets/img/council-logo.webp", "ตราสภานักศึกษา", "object-cover ring-1 ring-white/40"));
+// Student council mark (round), in the header and footer.
+function logo(size) {
+  return h("img", { src: "assets/img/council-logo.webp", alt: "ตราสภานักศึกษา", width: "64", height: "64", decoding: "async",
+    class: `${size} shrink-0 rounded-full object-cover ring-1 ring-white/40` });
 }
 
 function footer() {
   return h("footer", { class: "mt-20 bg-[#171717] text-white" },
     h("div", { class: "mx-auto flex max-w-[1240px] flex-col gap-5 px-5 py-10 sm:flex-row sm:items-center md:px-8" },
-      logos("size-14"),
+      logo("size-14"),
       h("div", {},
         h("p", { class: "font-medium", text: "คณะกรรมการการเลือกตั้ง (กกต.) มจพ. วิทยาเขตปราจีนบุรี" }),
         h("p", { class: "mt-1 text-sm text-white/60", text: "ข้อมูลอัปเดตโดย กกต. · ไม่แสดงผลคะแนน" }))));
