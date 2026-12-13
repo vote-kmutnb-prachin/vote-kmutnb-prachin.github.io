@@ -32,6 +32,10 @@
   .reveal .step-band { transform-box: fill-box; transform-origin: center; transform: scale(.6); opacity: 0;
     transition: transform .9s cubic-bezier(.2,.8,.2,1), opacity .5s ease; transition-delay: calc(var(--d, 0ms) + var(--i) * 90ms + 120ms); }
   .reveal.is-in .step-band { transform: none; opacity: 1; }
+  /* hero figures rise from the bottom edge one after another */
+  .reveal .rise { opacity: 0; transform: translateY(56px);
+    transition: opacity .5s ease, transform .9s cubic-bezier(.2,.8,.2,1); transition-delay: calc(var(--d, 0ms) + var(--i) * 130ms + 300ms); }
+  .reveal.is-in .rise { opacity: 1; transform: none; }
 
   .lift { @apply transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_-18px_rgba(23,17,15,.35)]; }
 
@@ -53,5 +57,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; transition-delay: 0ms !important; }
-  .reveal, .reveal .step-band { opacity: 1; transform: none; }
+  .reveal, .reveal .step-band, .reveal .rise { opacity: 1; transform: none; }
 }
