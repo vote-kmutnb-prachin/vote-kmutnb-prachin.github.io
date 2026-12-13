@@ -133,7 +133,7 @@ export function avatar(person, color = MAIN, cls = "size-16", folder = "candidat
   if (person.photo_file) {
     // crossorigin: the data server only answers requests that carry our site's Origin header
     const img = h("img", { src: photoURL(person.photo_file), alt: "", loading: "lazy", decoding: "async",
-      crossorigin: "anonymous", referrerpolicy: "no-referrer", class: "size-full object-cover grayscale" });
+      crossorigin: "anonymous", referrerpolicy: "no-referrer", class: "absolute inset-0 size-full object-cover object-top grayscale" }); // pinned + top: keeps the face in a tall or background-removed photo
     img.addEventListener("error", fallback, { once: true });
     wrap.append(img);
   } else fallback();
